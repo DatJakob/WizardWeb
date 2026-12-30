@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#224273" />
+      <stop offset="100%" stop-color="#122440" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7" />
+      <stop offset="45%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- 4-point Wizard Star -->
+  <path d="M64 16 L70 31 L85 37 L70 43 L64 58 L58 43 L43 37 L58 31 Z" fill="url(#gold)"/>
+  <!-- Small Accent Stars -->
+  <circle cx="93" cy="27" r="3" fill="#FEF3C7" opacity="0.9"/>
+  <circle cx="34" cy="49" r="2.2" fill="#FBBF24" opacity="0.8"/>
+  <!-- Stylized Bold W -->
+  <path d="M24 66 L39 102 L51 102 L64 74 L77 102 L89 102 L104 66 L91 66 L82 88 L71 66 L57 66 L46 88 L37 66 Z" fill="url(#gold)" stroke="#122440" stroke-width="1" stroke-linejoin="round"/>
+</svg>
