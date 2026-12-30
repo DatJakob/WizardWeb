@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { ArrowRight, SlidersHorizontal, Star, Trophy } from 'lucide-react';
+import { ArrowRight, Cloud, SlidersHorizontal, Star, Trophy } from 'lucide-react';
 import {
   calculateRoundDelta,
   getDealerForRound,
@@ -14,6 +14,7 @@ interface ScorepadScreenProps {
   onOpenOptions: () => void;
   onOpenRankings: () => void;
   onOpenNewGame: () => void;
+  onOpenWolkeAdjust: () => void;
   onRenamePlayer: (playerIdx: number) => void;
   onOpenEntry: (round1Based: number, mode: EntryMode, editingExisting: boolean) => void;
 }
@@ -31,6 +32,7 @@ export function ScorepadScreen({
   onOpenOptions,
   onOpenRankings,
   onOpenNewGame,
+  onOpenWolkeAdjust,
   onRenamePlayer,
   onOpenEntry,
 }: ScorepadScreenProps) {
@@ -39,6 +41,7 @@ export function ScorepadScreen({
   const maxR = maxRoundsForPlayers(playerCount);
   const dealer = getDealerForRound(state, state.currentRound);
   const firstBidder = getFirstBidderForRound(state, state.currentRound);
+  const isSpecial = state.gameVersion === 'special';
 
   // Precompute cumulative score rows & current totals
   const { cumulativeRows, currentTotals, hasCompletedRound } = useMemo(() => {
@@ -235,6 +238,7 @@ export function ScorepadScreen({
               {Array.from({ length: playerCount }, (_, p) => {
                 const score = cumulativeRows[r][p];
                 const bidVal = rd?.bid[p] ?? -1;
+                const wolkeDelta = rd?.wolkeDelta[p] ?? 0;
                 const trickVal = rd?.tricks[p] ?? -1;
                 const isDone = Boolean(rd?.completed);
                 const isHit = isDone && bidVal >= 0 && bidVal === trickVal;
@@ -249,13 +253,36 @@ export function ScorepadScreen({
                       ? 'is-pending'
                       : '';
 
+                const showBid = bidVal >= 0 && (isDone || isPending);
+
                 return (
                   <div className="sp-cell-group" key={p}>
                     <div className={`sp-score${isDone && score < 0 ? ' is-neg' : ''}`}>
                       {isDone ? score : ''}
                     </div>
-                    <div className={`sp-bid ${bidClass}`}>
-                      {bidVal >= 0 && (isDone || isPending) ? bidVal : ''}
+                    <div
+                      className={`sp-bid ${bidClass}`}
+                      title={
+                        wolkeDelta !== 0
+                          ? `Wolke 9 ¾: ${wolkeDelta > 0 ? `+${wolkeDelta}` : wolkeDelta}`
+                          : undefined
+                      }
+                    >
+                      {showBid ? (
+                        <span className="sp-bid-inner">
+                          <span>{bidVal}</span>
+                          {wolkeDelta !== 0 && (
+                            <span
+                              className="sp-bid-delta"
+                              aria-label={`Wolke ${wolkeDelta > 0 ? `plus ${wolkeDelta}` : wolkeDelta}`}
+                            >
+                              {wolkeDelta > 0 ? '↑' : '↓'}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        ''
+                      )}
                     </div>
                   </div>
                 );
@@ -284,17 +311,45 @@ export function ScorepadScreen({
               </>
             )}
           </span>
-          {state.forbidExactBidSum && <span className="rule-chip">Summe ≠ R</span>}
+          <span className="dealer-strip__chips">
+            {isSpecial && <span className="rule-chip rule-chip--special">9 ¾</span>}
+            {state.forbidExactBidSum && <span className="rule-chip">Summe ≠ R</span>}
+          </span>
         </div>
-        <button
-          type="button"
-          id="btn-scorepad-cta"
-          className={`cta-btn ${ctaClass}`}
-          onClick={handleCtaClick}
-        >
-          {ctaLabel}
-          <ArrowRight size={19} />
-        </button>
+
+        {isSpecial && state.phase === 'scoring' ? (
+          <div className="scorepad-cta-row">
+            <button
+              type="button"
+              id="btn-wolke-adjust"
+              className="wolke-cta-btn"
+              aria-label="Ansage mit Wolke 9 dreiviertel anpassen"
+              onClick={onOpenWolkeAdjust}
+            >
+              <Cloud size={17} />
+              <span>9 ¾ (±1)</span>
+            </button>
+            <button
+              type="button"
+              id="btn-scorepad-cta"
+              className={`cta-btn ${ctaClass}`}
+              onClick={handleCtaClick}
+            >
+              {ctaLabel}
+              <ArrowRight size={19} />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            id="btn-scorepad-cta"
+            className={`cta-btn ${ctaClass}`}
+            onClick={handleCtaClick}
+          >
+            {ctaLabel}
+            <ArrowRight size={19} />
+          </button>
+        )}
       </footer>
     </div>
   );

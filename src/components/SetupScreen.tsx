@@ -1,18 +1,24 @@
 import { useState } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, Cloud, Layers, X } from 'lucide-react';
 import {
   MAX_NAME_LEN,
   MAX_PLAYERS,
   MIN_PLAYERS,
   isDefaultPlayerName,
   maxRoundsForPlayers,
+  type GameVersion,
   type WizardGameState,
 } from '../game/wizardGame';
 
 interface SetupScreenProps {
   state: WizardGameState;
   onResume: () => void;
-  onStartGame: (playerCount: number, forbidExactBidSum: boolean, names: string[]) => void;
+  onStartGame: (
+    playerCount: number,
+    forbidExactBidSum: boolean,
+    names: string[],
+    gameVersion: GameVersion,
+  ) => void;
 }
 
 const PLAYER_COUNTS = Array.from(
@@ -21,6 +27,7 @@ const PLAYER_COUNTS = Array.from(
 );
 
 export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) {
+  const [gameVersion, setGameVersion] = useState<GameVersion>(state.gameVersion);
   const [playerCount, setPlayerCount] = useState<number>(state.playerCount);
   const [forbidExactSum, setForbidExactSum] = useState<boolean>(state.forbidExactBidSum);
   const [names, setNames] = useState<string[]>(() => [...state.playerNames]);
@@ -36,7 +43,7 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
   };
 
   const handleSubmit = () => {
-    onStartGame(playerCount, forbidExactSum, names);
+    onStartGame(playerCount, forbidExactSum, names, gameVersion);
   };
 
   return (
@@ -70,6 +77,42 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
             Digitaler Punkteblock für euren Wizard-Abend. Alle Spielstände bleiben lokal auf dem
             Gerät gespeichert.
           </p>
+
+          <section aria-labelledby="setup-version-heading">
+            <div className="section-heading">
+              <h2 id="setup-version-heading" className="section-title">
+                Version
+              </h2>
+            </div>
+            <div className="version-grid" role="group" aria-label="Spielversion wählen">
+              <button
+                type="button"
+                id="btn-version-standard"
+                className={`version-card${gameVersion === 'standard' ? ' is-active' : ''}`}
+                aria-pressed={gameVersion === 'standard'}
+                onClick={() => setGameVersion('standard')}
+              >
+                <span className="version-card__head">
+                  <Layers size={16} />
+                  Standard
+                </span>
+                <span className="version-card__desc">Klassisch (60 Karten)</span>
+              </button>
+              <button
+                type="button"
+                id="btn-version-special"
+                className={`version-card version-card--special${gameVersion === 'special' ? ' is-active' : ''}`}
+                aria-pressed={gameVersion === 'special'}
+                onClick={() => setGameVersion('special')}
+              >
+                <span className="version-card__head">
+                  <Cloud size={16} />
+                  Sonderversion
+                </span>
+                <span className="version-card__desc">Mit Wolke 9 ¾ &amp; Bombe</span>
+              </button>
+            </div>
+          </section>
 
           <section aria-labelledby="setup-players-heading">
             <div className="section-heading">
@@ -174,7 +217,7 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
         </div>
       </main>
 
-      <footer className="bottom-bar bottom-bar--light">
+      <footer className="bottom-bar">
         <button
           type="button"
           id="btn-start-game"

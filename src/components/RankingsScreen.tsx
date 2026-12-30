@@ -12,12 +12,12 @@ interface RankingsScreenProps {
 }
 
 const CHART_COLORS = [
-  '#1b365d', // Navy
-  '#d97706', // Gold/Amber
-  '#16a34a', // Green
-  '#2563eb', // Blue
-  '#dc2626', // Red
-  '#0d9488', // Teal
+  '#f59e0b', // Gold/Amber
+  '#38bdf8', // Sky Blue
+  '#4ade80', // Emerald Green
+  '#fb7185', // Coral Rose
+  '#facc15', // Warm Yellow
+  '#2dd4bf', // Teal
 ];
 
 function ScoreHistoryChart({ state }: { state: WizardGameState }) {
@@ -72,7 +72,7 @@ function ScoreHistoryChart({ state }: { state: WizardGameState }) {
           y1={padTop}
           x2={width - padRight}
           y2={padTop}
-          stroke="#e2e8f0"
+          stroke="#24324a"
           strokeWidth={1}
         />
         <line
@@ -80,7 +80,7 @@ function ScoreHistoryChart({ state }: { state: WizardGameState }) {
           y1={zeroY}
           x2={width - padRight}
           y2={zeroY}
-          stroke="#94a3b8"
+          stroke="#64748b"
           strokeDasharray="4 3"
           strokeWidth={1.2}
         />
@@ -89,15 +89,15 @@ function ScoreHistoryChart({ state }: { state: WizardGameState }) {
           y1={padTop + innerH}
           x2={width - padRight}
           y2={padTop + innerH}
-          stroke="#e2e8f0"
+          stroke="#24324a"
           strokeWidth={1}
         />
 
         {/* Y axis labels */}
-        <text x={padLeft - 6} y={padTop + 4} textAnchor="end" fontSize={10} fill="#64748b">
+        <text x={padLeft - 6} y={padTop + 4} textAnchor="end" fontSize={10} fill="#94a3b8">
           {Math.round(yMax)}
         </text>
-        <text x={padLeft - 6} y={zeroY + 3.5} textAnchor="end" fontSize={10} fill="#475569">
+        <text x={padLeft - 6} y={zeroY + 3.5} textAnchor="end" fontSize={10} fill="#cbd5e1">
           0
         </text>
         {yMin < 0 && (
@@ -106,7 +106,7 @@ function ScoreHistoryChart({ state }: { state: WizardGameState }) {
             y={padTop + innerH + 3}
             textAnchor="end"
             fontSize={10}
-            fill="#64748b"
+            fill="#94a3b8"
           >
             {Math.round(yMin)}
           </text>
@@ -128,7 +128,7 @@ function ScoreHistoryChart({ state }: { state: WizardGameState }) {
               y={height - 6}
               textAnchor="middle"
               fontSize={9.5}
-              fill="#64748b"
+              fill="#94a3b8"
             >
               {rNum === 0 ? 'S' : rNum}
             </text>
@@ -236,7 +236,7 @@ export function RankingsScreen({ state, onBack, onNewGame }: RankingsScreenProps
         </div>
       </main>
 
-      <footer className="bottom-bar bottom-bar--light">
+      <footer className="bottom-bar">
         <div className="cta-row">
           <button
             type="button"

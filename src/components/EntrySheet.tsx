@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Flame, Minus, Plus } from 'lucide-react';
 import {
   MAX_PLAYERS,
   calculateRoundDelta,
   computeDraftAnalysis,
   getDealerForRound,
+  getExpectedTrickSum,
   getFirstBidderForRound,
   isNumberForbiddenForSelected,
   type EntryMode,
@@ -18,7 +19,8 @@ interface EntrySheetProps {
   editingExisting: boolean;
   onCancel: () => void;
   onSwitchMode: (nextMode: EntryMode) => void;
-  onSave: (draft: number[]) => void;
+  onAdjustBid: (playerIdx: number, delta: -1 | 1) => void;
+  onSave: (draft: number[], bombPlayed?: boolean) => void;
 }
 
 function getInitialDraft(state: WizardGameState, round1Based: number, mode: EntryMode): number[] {
@@ -47,17 +49,23 @@ export function EntrySheet({
   editingExisting,
   onCancel,
   onSwitchMode,
+  onAdjustBid,
   onSave,
 }: EntrySheetProps) {
+  const rd = state.rounds[round1Based - 1];
+  const isBids = mode === 'bids';
+  const isSpecial = state.gameVersion === 'special';
   const [draft, setDraft] = useState<number[]>(() => getInitialDraft(state, round1Based, mode));
   const [selectedPlayer, setSelectedPlayer] = useState<number>(() =>
     getInitialSelected(state, round1Based, getInitialDraft(state, round1Based, mode)),
   );
+  const [bombPlayed, setBombPlayed] = useState<boolean>(() => Boolean(rd?.bombPlayed));
 
-  const rd = state.rounds[round1Based - 1];
-  const isBids = mode === 'bids';
   const dealer = getDealerForRound(state, round1Based);
   const canSwitchMode = editingExisting && Boolean(rd?.bidsEntered);
+  const activeBomb = isSpecial && !isBids && bombPlayed;
+  const expectedTrickSum = getExpectedTrickSum(round1Based, activeBomb);
+  const allowWolkeExactSum = isBids && editingExisting && isSpecial;
 
   const analysis = useMemo(
     () => computeDraftAnalysis(draft, state.playerCount, selectedPlayer),
@@ -66,13 +74,23 @@ export function EntrySheet({
 
   const validToSave = useMemo(() => {
     if (analysis.unsetCount > 0) return false;
-    if (isBids && state.forbidExactBidSum && analysis.sum === round1Based) return false;
-    if (!isBids && analysis.sum !== round1Based) return false;
+    if (isBids && state.forbidExactBidSum && analysis.sum === round1Based && !allowWolkeExactSum) {
+      return false;
+    }
+    if (!isBids && analysis.sum !== expectedTrickSum) return false;
     return true;
-  }, [analysis.unsetCount, analysis.sum, isBids, state.forbidExactBidSum, round1Based]);
+  }, [
+    analysis.unsetCount,
+    analysis.sum,
+    isBids,
+    state.forbidExactBidSum,
+    round1Based,
+    allowWolkeExactSum,
+    expectedTrickSum,
+  ]);
 
   const numCount = round1Based + 1; // 0..round1Based
-  const remainingForSelected = round1Based - analysis.sumOthersForSelected;
+  const remainingForSelected = expectedTrickSum - analysis.sumOthersForSelected;
   const selectedBid = rd?.bid[selectedPlayer] ?? -1;
   const selectedVal = draft[selectedPlayer] ?? -1;
 
@@ -107,7 +125,7 @@ export function EntrySheet({
       sumPillClass = 'is-warn';
     }
   } else {
-    if (analysis.sum === round1Based) {
+    if (analysis.sum === expectedTrickSum) {
       sumPillClass = 'is-ok';
     } else if (analysis.unsetCount === 0) {
       sumPillClass = 'is-bad';
@@ -118,8 +136,13 @@ export function EntrySheet({
   let statusClass = '';
   if (isBids) {
     if (analysis.unsetCount === 0 && state.forbidExactBidSum && analysis.sum === round1Based) {
-      statusText = `Summe darf nicht ${round1Based} sein!`;
-      statusClass = 'is-error';
+      if (allowWolkeExactSum) {
+        statusText = `Summe = ${round1Based} (durch 9 ¾ erlaubt)`;
+        statusClass = 'is-warn';
+      } else {
+        statusText = `Summe darf nicht ${round1Based} sein!`;
+        statusClass = 'is-error';
+      }
     } else if (analysis.unsetCount > 0) {
       statusText = `Geber: ${state.playerNames[dealer]} · Noch ${analysis.unsetCount} offen`;
     } else {
@@ -127,16 +150,16 @@ export function EntrySheet({
       statusClass = 'is-success';
     }
   } else {
-    if (analysis.unsetCount === 0 && analysis.sum !== round1Based) {
-      statusText = `Summe muss genau ${round1Based} sein! (aktuell ${analysis.sum})`;
+    if (analysis.unsetCount === 0 && analysis.sum !== expectedTrickSum) {
+      statusText = `Summe muss genau ${expectedTrickSum} sein!${activeBomb ? ' (Bombe)' : ''} (aktuell ${analysis.sum})`;
       statusClass = 'is-error';
     } else if (selectedVal >= 0 && selectedBid >= 0) {
       const delta = calculateRoundDelta(selectedBid, selectedVal);
       statusText = `${state.playerNames[selectedPlayer]}: ${delta >= 0 ? `+${delta}` : delta} Punkte`;
       statusClass = delta >= 0 ? 'is-success' : 'is-error';
     } else {
-      const diff = round1Based - analysis.sum;
-      statusText = `Offen: ${diff} Stich${Math.abs(diff) === 1 ? '' : 'e'}`;
+      const diff = expectedTrickSum - analysis.sum;
+      statusText = `Offen: ${diff} Stich${Math.abs(diff) === 1 ? '' : 'e'}${activeBomb ? ' · Bombe aktiv' : ''}`;
     }
   }
 
@@ -176,7 +199,7 @@ export function EntrySheet({
             </button>
           )}
           <span className={`sum-pill ${sumPillClass}`} id="entry-sum-pill">
-            {analysis.sum}/{round1Based}
+            {analysis.sum}/{isBids ? round1Based : expectedTrickSum}
           </span>
         </div>
       </header>
@@ -243,13 +266,43 @@ export function EntrySheet({
               {isBids ? 'Ansage' : 'Stiche'} für {state.playerNames[selectedPlayer]}
               {selectedPlayer === dealer ? ' *' : ''}
             </span>
-            <span className="entry-prompt-bar__hint">
-              {!isBids && selectedBid >= 0
-                ? `Angesagt: ${selectedBid}`
-                : isBids && state.forbidExactBidSum
-                  ? `Summe ≠ ${round1Based}`
-                  : `0 bis ${round1Based}`}
-            </span>
+            {!isBids && isSpecial && selectedBid >= 0 ? (
+              <div className="entry-wolke-inline">
+                <span className="entry-prompt-bar__hint">
+                  Ans: <strong>{selectedBid}</strong>
+                </span>
+                <button
+                  type="button"
+                  id="btn-entry-wolke-minus"
+                  className="inline-step-btn"
+                  disabled={selectedBid <= 0}
+                  aria-label="Ansage mit Wolke 9 ¾ um 1 verringern"
+                  onClick={() => onAdjustBid(selectedPlayer, -1)}
+                >
+                  <Minus size={13} />1
+                </button>
+                <button
+                  type="button"
+                  id="btn-entry-wolke-plus"
+                  className="inline-step-btn inline-step-btn--plus"
+                  disabled={selectedBid >= round1Based}
+                  aria-label="Ansage mit Wolke 9 ¾ um 1 erhöhen"
+                  onClick={() => onAdjustBid(selectedPlayer, 1)}
+                >
+                  <Plus size={13} />1
+                </button>
+              </div>
+            ) : (
+              <span className="entry-prompt-bar__hint">
+                {!isBids && selectedBid >= 0
+                  ? `Angesagt: ${selectedBid}`
+                  : isBids && state.forbidExactBidSum
+                    ? allowWolkeExactSum
+                      ? `9 ¾ aktiv`
+                      : `Summe ≠ ${round1Based}`
+                    : `0 bis ${round1Based}`}
+              </span>
+            )}
           </div>
 
           {/* Adaptive number pad */}
@@ -268,7 +321,8 @@ export function EntrySheet({
                 val,
               );
               const isHardForbidden = wouldViolateRule && analysis.unsetCount > 0;
-              const isEditableConflict = wouldViolateRule && analysis.unsetCount === 0;
+              const isEditableConflict =
+                wouldViolateRule && analysis.unsetCount === 0 && !allowWolkeExactSum;
               const isCurrent = selectedVal === val;
               const isBidHint = !isBids && selectedBid === val;
               const isAutoRemaining = hasAutoRemaining && remainingForSelected === val;
@@ -325,6 +379,31 @@ export function EntrySheet({
             })}
           </section>
 
+          {/* Bombe special card toggle (Sonderversion, tricks mode only) */}
+          {!isBids && isSpecial && (
+            <button
+              type="button"
+              id="btn-entry-bomb-toggle"
+              className={`bomb-toggle${bombPlayed ? ' is-on' : ''}`}
+              role="switch"
+              aria-checked={bombPlayed}
+              onClick={() => setBombPlayed((prev) => !prev)}
+            >
+              <span className="bomb-toggle__left">
+                <Flame size={17} />
+                <span className="bomb-toggle__text">
+                  <span className="bomb-toggle__title">Bombe im Stich (−1 Stich)</span>
+                  <span className="bomb-toggle__sub">
+                    Erwartete Stiche: {expectedTrickSum} statt {round1Based}
+                  </span>
+                </span>
+              </span>
+              <span className={`toggle-pill${bombPlayed ? ' is-on' : ''}`}>
+                {bombPlayed ? 'AN' : 'AUS'}
+              </span>
+            </button>
+          )}
+
           {/* Compact contextual legend */}
           {(isBids ? state.forbidExactBidSum : true) && (
             <div className="entry-legend" aria-hidden="true">
@@ -351,7 +430,7 @@ export function EntrySheet({
         </div>
       </main>
 
-      <footer className="bottom-bar bottom-bar--light">
+      <footer className="bottom-bar">
         <div className={`entry-status-line ${statusClass}`} id="entry-status-line">
           {statusText}
         </div>
@@ -360,7 +439,7 @@ export function EntrySheet({
           id="btn-entry-save"
           className={`cta-btn ${isBids ? 'cta-btn--blue' : 'cta-btn--green'}`}
           disabled={!validToSave}
-          onClick={() => onSave(draft)}
+          onClick={() => onSave(draft, isSpecial && !isBids ? bombPlayed : undefined)}
         >
           <Check size={19} />
           {isBids ? 'Ansagen speichern' : 'Stiche speichern'}

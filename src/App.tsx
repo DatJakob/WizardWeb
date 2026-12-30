@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  adjustRoundBidByDelta,
   commitRoundBids,
   commitRoundTricks,
   startNewGame,
   updatePlayerName,
   type EntryMode,
+  type GameVersion,
   type WizardGameState,
 } from './game/wizardGame';
 import {
@@ -20,6 +22,7 @@ import { EntrySheet } from './components/EntrySheet';
 import { RankingsScreen } from './components/RankingsScreen';
 import { OptionsModal } from './components/OptionsModal';
 import { RenameModal } from './components/RenameModal';
+import { WolkeAdjustModal } from './components/WolkeAdjustModal';
 
 type ScreenId = 'setup' | 'scorepad' | 'entry' | 'rankings';
 
@@ -40,6 +43,7 @@ export function App() {
     editingExisting: false,
   });
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [wolkeOpen, setWolkeOpen] = useState(false);
   const [renameIdx, setRenameIdx] = useState<number | null>(null);
   const [keepAwake, setKeepAwake] = useState<boolean>(() => loadKeepAwakePref());
 
@@ -56,6 +60,8 @@ export function App() {
       if (e.key === 'Escape') {
         if (renameIdx !== null) {
           setRenameIdx(null);
+        } else if (wolkeOpen) {
+          setWolkeOpen(false);
         } else if (optionsOpen) {
           setOptionsOpen(false);
         }
@@ -63,11 +69,18 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [optionsOpen, renameIdx]);
+  }, [optionsOpen, renameIdx, wolkeOpen]);
 
   const handleStartGame = useCallback(
-    (playerCount: number, forbidExactBidSum: boolean, names: string[]) => {
-      setGameState((prev) => startNewGame(prev, playerCount, forbidExactBidSum, names));
+    (
+      playerCount: number,
+      forbidExactBidSum: boolean,
+      names: string[],
+      gameVersion: GameVersion,
+    ) => {
+      setGameState((prev) =>
+        startNewGame(prev, playerCount, forbidExactBidSum, names, gameVersion),
+      );
       setScreen('scorepad');
     },
     [],
@@ -95,13 +108,20 @@ export function App() {
     });
   }, [gameState.rounds]);
 
+  const handleAdjustBid = useCallback(
+    (round1Based: number, playerIdx: number, delta: -1 | 1) => {
+      setGameState((prev) => adjustRoundBidByDelta(prev, round1Based, playerIdx, delta));
+    },
+    [],
+  );
+
   const handleSaveEntry = useCallback(
-    (draft: number[]) => {
+    (draft: number[], bombPlayed?: boolean) => {
       if (entryContext.mode === 'bids') {
         setGameState((prev) => commitRoundBids(prev, entryContext.round1Based, draft));
         setScreen('scorepad');
       } else {
-        const nextState = commitRoundTricks(gameState, entryContext.round1Based, draft);
+        const nextState = commitRoundTricks(gameState, entryContext.round1Based, draft, bombPlayed);
         setGameState(nextState);
         if (nextState.phase === 'gameOver' && !entryContext.editingExisting) {
           setScreen('rankings');
@@ -121,6 +141,13 @@ export function App() {
     },
     [renameIdx],
   );
+
+  const handleToggleGameVersion = useCallback(() => {
+    setGameState((prev) => ({
+      ...prev,
+      gameVersion: prev.gameVersion === 'special' ? 'standard' : 'special',
+    }));
+  }, []);
 
   const handleToggleRule = useCallback(() => {
     setGameState((prev) => ({
@@ -149,7 +176,7 @@ export function App() {
       <div className="app-shell">
         {screen === 'setup' && (
           <SetupScreen
-            key={`${gameState.playerCount}-${gameState.forbidExactBidSum}-${gameState.playerNames.join('|')}`}
+            key={`${gameState.gameVersion}-${gameState.playerCount}-${gameState.forbidExactBidSum}-${gameState.playerNames.join('|')}`}
             state={gameState}
             onResume={() => setScreen('scorepad')}
             onStartGame={handleStartGame}
@@ -162,6 +189,7 @@ export function App() {
             onOpenOptions={() => setOptionsOpen(true)}
             onOpenRankings={() => setScreen('rankings')}
             onOpenNewGame={() => setScreen('setup')}
+            onOpenWolkeAdjust={() => setWolkeOpen(true)}
             onRenamePlayer={(idx) => setRenameIdx(idx)}
             onOpenEntry={handleOpenEntry}
           />
@@ -176,6 +204,9 @@ export function App() {
             editingExisting={entryContext.editingExisting}
             onCancel={() => setScreen('scorepad')}
             onSwitchMode={handleSwitchEntryMode}
+            onAdjustBid={(playerIdx, delta) =>
+              handleAdjustBid(entryContext.round1Based, playerIdx, delta)
+            }
             onSave={handleSaveEntry}
           />
         )}
@@ -194,6 +225,7 @@ export function App() {
             keepAwake={keepAwake}
             wakeLockSupported={wakeLock.supported}
             wakeLockActive={wakeLock.active}
+            onToggleGameVersion={handleToggleGameVersion}
             onToggleRule={handleToggleRule}
             onCycleDealer={handleCycleDealer}
             onToggleKeepAwake={handleToggleKeepAwake}
@@ -202,6 +234,17 @@ export function App() {
               setScreen('setup');
             }}
             onClose={() => setOptionsOpen(false)}
+          />
+        )}
+
+        {wolkeOpen && gameState.phase === 'scoring' && (
+          <WolkeAdjustModal
+            state={gameState}
+            round1Based={gameState.currentRound}
+            onAdjustBid={(playerIdx, delta) =>
+              handleAdjustBid(gameState.currentRound, playerIdx, delta)
+            }
+            onClose={() => setWolkeOpen(false)}
           />
         )}
 

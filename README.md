@@ -4,7 +4,11 @@ Digitaler Punkteblock für **Wizard**, portiert vom ESP32/CYD-Projekt [DatJakob/
 
 ## Funktionen
 
-- **Authentisches Block-Layout**: Spieler-Spalten mit getrennter Punkte- (links) und Ansage-Zelle (rechts), Zebra-Zeilen und 4-stufiger Grau-Schattierung am linken Rand (Runden 1–10, 11–12, 13–15, 16–20).
+- **Pure Dark Mode**: Durchgehend dunkles Midnight-Slate/Navy-Design für entspanntes Spielen abends und auf OLED-iPhones.
+- **Standard & Sonderversion**: Beim Spielstart (oder jederzeit in den Optionen) zwischen **Standard** und **Sonderversion** wechseln:
+  - **Wolke (`9 ¾`)**: Ansagen während der laufenden Runde (oder direkt in der Stich-Eingabe) per `−1` / `+1` anpassen — auch wenn dadurch `Summe = R` entsteht. Geänderte Zellen werden mit `↑`/`↓` markiert.
+  - **Bombe**: Optionaler Schalter in der Stich-Eingabe (`−1 Stich`), wenn eine Bombe einen Stich neutralisiert hat.
+- **Authentisches Block-Layout**: Spieler-Spalten mit getrennter Punkte- (links) und Ansage-Zelle (rechts), Zebra-Zeilen und 4-stufiger Schattierung am linken Rand (Runden 1–10, 11–12, 13–15, 16–20).
 - **3 bis 6 Spieler**: Automatische Rundenanzahl (`60 / Spieler`: 20, 15, 12 oder 10 Runden) sowie farblich markierter Geber (`*`) und Anzeige des Startspielers.
 - **Schnelle Einzeltipp-Eingabe**: Adaptive Zahlen-Buttons (`0..Runde`) für **Ansagen** und **Stiche** mit automatischem Weiterspringen zum nächsten Spieler.
 - **Live-Prüfung**:

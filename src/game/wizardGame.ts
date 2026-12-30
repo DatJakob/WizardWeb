@@ -5,6 +5,8 @@ export const MAX_NAME_LEN = 12;
 
 export type RoundPhase = 'bidding' | 'scoring' | 'gameOver';
 
+export type GameVersion = 'standard' | 'special';
+
 export type EntryMode = 'bids' | 'tricks';
 
 export interface RoundData {
@@ -12,6 +14,10 @@ export interface RoundData {
   bid: number[];
   /** Actual tricks won per player (-1 = unset), fixed length MAX_PLAYERS */
   tricks: number[];
+  /** Net Wolke (9 3/4) bid adjustment per player, fixed length MAX_PLAYERS */
+  wolkeDelta: number[];
+  /** True when the Bombe special card cancelled one trick in this round */
+  bombPlayed: boolean;
   bidsEntered: boolean;
   completed: boolean;
 }
@@ -22,6 +28,7 @@ export interface WizardGameState {
   /** 1-based current round (1..maxRoundsForPlayers(playerCount)) */
   currentRound: number;
   phase: RoundPhase;
+  gameVersion: GameVersion;
   forbidExactBidSum: boolean;
   firstDealer: number;
   gameActive: boolean;
@@ -53,6 +60,8 @@ function createEmptyRound(): RoundData {
   return {
     bid: Array<number>(MAX_PLAYERS).fill(-1),
     tricks: Array<number>(MAX_PLAYERS).fill(-1),
+    wolkeDelta: Array<number>(MAX_PLAYERS).fill(0),
+    bombPlayed: false,
     bidsEntered: false,
     completed: false,
   };
@@ -72,6 +81,7 @@ export function initDefaultGameState(): WizardGameState {
     playerNames: createDefaultNames(),
     currentRound: 1,
     phase: 'bidding',
+    gameVersion: 'standard',
     forbidExactBidSum: false,
     firstDealer: 0,
     gameActive: false,
@@ -177,11 +187,17 @@ export function updatePlayerName(
   };
 }
 
+export function getExpectedTrickSum(round1Based: number, bombPlayed: boolean): number {
+  const base = Math.max(0, Math.trunc(round1Based));
+  return bombPlayed ? Math.max(0, base - 1) : base;
+}
+
 export function startNewGame(
   state: WizardGameState,
   playerCount: number,
   forbidExactBidSum: boolean,
   playerNames?: string[],
+  gameVersion?: GameVersion,
 ): WizardGameState {
   const clampedCount = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(playerCount)));
   const names = createDefaultNames();
@@ -194,6 +210,7 @@ export function startNewGame(
     playerNames: names,
     currentRound: 1,
     phase: 'bidding',
+    gameVersion: gameVersion ?? state.gameVersion,
     forbidExactBidSum,
     firstDealer: 0,
     gameActive: true,
@@ -222,6 +239,7 @@ export function commitRoundBids(
     return {
       ...rd,
       bid: nextBid,
+      wolkeDelta: Array<number>(MAX_PLAYERS).fill(0),
       bidsEntered: true,
     };
   });
@@ -236,10 +254,64 @@ export function commitRoundBids(
   };
 }
 
+/**
+ * Adjusts a player's bid mid-round (e.g. Wolke 9 3/4 card: +1 or -1).
+ * Intentionally does NOT block on forbidExactBidSum because mid-round shifts
+ * may legally cause the total bid sum to equal the round number.
+ */
+export function adjustRoundBidByDelta(
+  state: WizardGameState,
+  round1Based: number,
+  playerIdx: number,
+  delta: -1 | 1,
+): WizardGameState {
+  const maxR = maxRoundsForPlayers(state.playerCount);
+  if (round1Based < 1 || round1Based > maxR) {
+    return state;
+  }
+  if (playerIdx < 0 || playerIdx >= state.playerCount) {
+    return state;
+  }
+  const idx = round1Based - 1;
+  const target = state.rounds[idx];
+  if (!target || !target.bidsEntered) {
+    return state;
+  }
+  const currentBid = target.bid[playerIdx] ?? -1;
+  if (currentBid < 0) {
+    return state;
+  }
+  const nextBidVal = currentBid + delta;
+  if (nextBidVal < 0 || nextBidVal > round1Based) {
+    return state;
+  }
+
+  const nextRounds = state.rounds.map((rd, r) => {
+    if (r !== idx) {
+      return rd;
+    }
+    const nextBid = [...rd.bid];
+    const nextWolke = [...rd.wolkeDelta];
+    nextBid[playerIdx] = nextBidVal;
+    nextWolke[playerIdx] = (nextWolke[playerIdx] ?? 0) + delta;
+    return {
+      ...rd,
+      bid: nextBid,
+      wolkeDelta: nextWolke,
+    };
+  });
+
+  return {
+    ...state,
+    rounds: nextRounds,
+  };
+}
+
 export function commitRoundTricks(
   state: WizardGameState,
   round1Based: number,
   tricks: number[],
+  bombPlayed?: boolean,
 ): WizardGameState {
   const maxR = maxRoundsForPlayers(state.playerCount);
   if (round1Based < 1 || round1Based > maxR) {
@@ -257,6 +329,7 @@ export function commitRoundTricks(
     return {
       ...rd,
       tricks: nextTricks,
+      bombPlayed: bombPlayed ?? rd.bombPlayed,
       completed: true,
     };
   });
@@ -387,6 +460,20 @@ function sanitizeNumberArray(raw: unknown, maxVal: number): number[] {
   return out;
 }
 
+function sanitizeSignedArray(raw: unknown, maxAbs: number): number[] {
+  const out = Array<number>(MAX_PLAYERS).fill(0);
+  if (!Array.isArray(raw)) {
+    return out;
+  }
+  for (let p = 0; p < MAX_PLAYERS; p++) {
+    const val = raw[p];
+    if (typeof val === 'number' && Number.isInteger(val) && val >= -maxAbs && val <= maxAbs) {
+      out[p] = val;
+    }
+  }
+  return out;
+}
+
 export function sanitizeGameState(raw: unknown): WizardGameState {
   const fallback = initDefaultGameState();
   if (!raw || typeof raw !== 'object') {
@@ -412,6 +499,7 @@ export function sanitizeGameState(raw: unknown): WizardGameState {
   const currentRound = Math.min(maxR, Math.max(1, rawRound));
 
   const phase: RoundPhase = isValidPhase(obj.phase) ? obj.phase : 'bidding';
+  const gameVersion: GameVersion = obj.gameVersion === 'special' ? 'special' : 'standard';
   const forbidExactBidSum = Boolean(obj.forbidExactBidSum);
 
   const rawDealer = typeof obj.firstDealer === 'number' && Number.isFinite(obj.firstDealer)
@@ -432,6 +520,8 @@ export function sanitizeGameState(raw: unknown): WizardGameState {
     return {
       bid: sanitizeNumberArray(rd.bid, maxVal),
       tricks: sanitizeNumberArray(rd.tricks, maxVal),
+      wolkeDelta: sanitizeSignedArray(rd.wolkeDelta, maxVal),
+      bombPlayed: Boolean(rd.bombPlayed),
       bidsEntered: Boolean(rd.bidsEntered),
       completed: Boolean(rd.completed),
     };
@@ -442,6 +532,7 @@ export function sanitizeGameState(raw: unknown): WizardGameState {
     playerNames,
     currentRound,
     phase,
+    gameVersion,
     forbidExactBidSum,
     firstDealer,
     gameActive,

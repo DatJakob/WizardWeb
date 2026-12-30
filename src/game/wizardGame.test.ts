@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_NAME_LEN,
   MAX_PLAYERS,
+  adjustRoundBidByDelta,
   calculateRoundDelta,
   commitRoundBids,
   commitRoundTricks,
@@ -9,6 +10,7 @@ import {
   computeStandings,
   getCumulativeScore,
   getDealerForRound,
+  getExpectedTrickSum,
   getFirstBidderForRound,
   getScoreHistory,
   initDefaultGameState,
@@ -221,6 +223,7 @@ describe('sanitizeGameState', () => {
     expect(clean.playerCount).toBe(4);
     expect(clean.currentRound).toBe(15);
     expect(clean.phase).toBe('bidding');
+    expect(clean.gameVersion).toBe('standard');
     expect(clean.forbidExactBidSum).toBe(true);
     expect(clean.firstDealer).toBe(0);
     expect(clean.playerNames[0]).toBe('Max');
@@ -229,7 +232,90 @@ describe('sanitizeGameState', () => {
     expect(clean.playerNames[3]).toBe('Lena');
     expect(clean.rounds[0].bid).toEqual([0, -1, -1, -1, -1, -1]);
     expect(clean.rounds[0].tricks).toEqual([1, 0, -1, -1, -1, -1]);
+    expect(clean.rounds[0].wolkeDelta).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(clean.rounds[0].bombPlayed).toBe(false);
     expect(clean.rounds).toHaveLength(20);
     expect(clean.playerNames).toHaveLength(MAX_PLAYERS);
+  });
+
+  it('preserves valid Sonderversion fields and clamps out-of-range wolkeDelta', () => {
+    const clean = sanitizeGameState({
+      playerCount: 4,
+      gameVersion: 'special',
+      rounds: [
+        {
+          bid: [1, 0, 1, 0],
+          tricks: [0, 0, 0, 0],
+          wolkeDelta: [1, -99, 0, 0, 0, 0],
+          bombPlayed: true,
+          bidsEntered: true,
+          completed: false,
+        },
+      ],
+    });
+    expect(clean.gameVersion).toBe('special');
+    expect(clean.rounds[0].wolkeDelta).toEqual([1, 0, 0, 0, 0, 0]);
+    expect(clean.rounds[0].bombPlayed).toBe(true);
+  });
+});
+
+describe('Sonderversion (Wolke 9 3/4 & Bombe)', () => {
+  it('computes expected trick sum respecting bombPlayed', () => {
+    expect(getExpectedTrickSum(1, false)).toBe(1);
+    expect(getExpectedTrickSum(1, true)).toBe(0);
+    expect(getExpectedTrickSum(5, false)).toBe(5);
+    expect(getExpectedTrickSum(5, true)).toBe(4);
+    expect(getExpectedTrickSum(0, true)).toBe(0);
+  });
+
+  it('adjusts bids mid-round via adjustRoundBidByDelta, clamps bounds, allows sum == R, and tracks wolkeDelta', () => {
+    let state = startNewGame(initDefaultGameState(), 4, true, undefined, 'special');
+    expect(state.gameVersion).toBe('special');
+
+    // No-op before bids are entered
+    const beforeBids = adjustRoundBidByDelta(state, 2, 0, 1);
+    expect(beforeBids).toBe(state);
+
+    // Round 2 bids sum to 1 (rule Summe != 2 satisfied)
+    state = commitRoundBids(state, 2, [0, 0, 1, 0]);
+    expect(state.rounds[1].wolkeDelta).toEqual([0, 0, 0, 0, 0, 0]);
+
+    // Wolke +1 on player 1 -> bid sum becomes 2 == R (allowed even though forbidExactBidSum is true)
+    state = adjustRoundBidByDelta(state, 2, 1, 1);
+    expect(state.rounds[1].bid[1]).toBe(1);
+    expect(state.rounds[1].wolkeDelta[1]).toBe(1);
+
+    // Upper clamp at round1Based (2)
+    state = adjustRoundBidByDelta(state, 2, 1, 1);
+    expect(state.rounds[1].bid[1]).toBe(2);
+    expect(state.rounds[1].wolkeDelta[1]).toBe(2);
+    const upperClamped = adjustRoundBidByDelta(state, 2, 1, 1);
+    expect(upperClamped.rounds[1].bid[1]).toBe(2);
+    expect(upperClamped.rounds[1].wolkeDelta[1]).toBe(2);
+
+    // Lower clamp at 0
+    const lowerClamped = adjustRoundBidByDelta(state, 2, 0, -1);
+    expect(lowerClamped.rounds[1].bid[0]).toBe(0);
+    expect(lowerClamped.rounds[1].wolkeDelta[0]).toBe(0);
+
+    // Decreasing player 2 cancels out back to 0 net delta
+    state = adjustRoundBidByDelta(state, 2, 2, -1);
+    expect(state.rounds[1].bid[2]).toBe(0);
+    expect(state.rounds[1].wolkeDelta[2]).toBe(-1);
+
+    // Commit tricks with bombPlayed = true (total tricks 1 instead of 2)
+    state = commitRoundTricks(state, 2, [0, 1, 0, 0], true);
+    expect(state.rounds[1].bombPlayed).toBe(true);
+    expect(getCumulativeScore(state, 1, 2)).toBe(-10); // bid 2, tricks 1 -> -10
+
+    // Retroactive Wolke -1 on completed round immediately recalculates cumulative score
+    state = adjustRoundBidByDelta(state, 2, 1, -1);
+    expect(state.rounds[1].bid[1]).toBe(1);
+    expect(state.rounds[1].wolkeDelta[1]).toBe(1);
+    expect(getCumulativeScore(state, 1, 2)).toBe(30); // bid 1, tricks 1 -> +30
+
+    // Full bid overwrite resets wolkeDelta
+    state = commitRoundBids(state, 2, [0, 1, 0, 0]);
+    expect(state.rounds[1].wolkeDelta).toEqual([0, 0, 0, 0, 0, 0]);
   });
 });

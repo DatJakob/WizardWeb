@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, RotateCcw, Sun, X } from 'lucide-react';
+import { ChevronRight, Cloud, RotateCcw, Sun, X } from 'lucide-react';
 import { getDealerForRound, type WizardGameState } from '../game/wizardGame';
 
 interface OptionsModalProps {
@@ -7,6 +7,7 @@ interface OptionsModalProps {
   keepAwake: boolean;
   wakeLockSupported: boolean;
   wakeLockActive: boolean;
+  onToggleGameVersion: () => void;
   onToggleRule: () => void;
   onCycleDealer: () => void;
   onToggleKeepAwake: () => void;
@@ -19,6 +20,7 @@ export function OptionsModal({
   keepAwake,
   wakeLockSupported,
   wakeLockActive,
+  onToggleGameVersion,
   onToggleRule,
   onCycleDealer,
   onToggleKeepAwake,
@@ -27,6 +29,7 @@ export function OptionsModal({
 }: OptionsModalProps) {
   const [resetArmed, setResetArmed] = useState(false);
   const currentDealer = getDealerForRound(state, state.currentRound);
+  const isSpecial = state.gameVersion === 'special';
 
   const handleResetClick = () => {
     if (!resetArmed) {
@@ -69,6 +72,30 @@ export function OptionsModal({
         <div className="modal-body">
           <button
             type="button"
+            id="btn-opt-version-toggle"
+            className={`modal-row-btn${isSpecial ? ' modal-row-btn--special' : ''}`}
+            role="switch"
+            aria-checked={isSpecial}
+            onClick={onToggleGameVersion}
+          >
+            <span className="modal-row-label">
+              <span className="modal-row-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Cloud size={15} />
+                Spielversion
+              </span>
+              <span className="modal-row-sub">
+                {isSpecial
+                  ? 'Sonderversion — Wolke 9 ¾ & Bombe aktiv'
+                  : 'Standard — klassisches Wizard (60 Karten)'}
+              </span>
+            </span>
+            <span className={`toggle-pill${isSpecial ? ' is-on' : ''}`}>
+              {isSpecial ? '9 ¾' : 'STD'}
+            </span>
+          </button>
+
+          <button
+            type="button"
             id="btn-opt-rule-toggle"
             className="modal-row-btn"
             role="switch"
@@ -96,7 +123,7 @@ export function OptionsModal({
                 Aktuell (R{state.currentRound}): {state.playerNames[currentDealer]}
               </span>
             </span>
-            <ChevronRight size={18} color="#92400e" />
+            <ChevronRight size={18} color="#fbbf24" />
           </button>
 
           <button
