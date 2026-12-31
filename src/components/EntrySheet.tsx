@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Flame, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Cloud, Flame } from 'lucide-react';
 import {
   MAX_PLAYERS,
   calculateRoundDelta,
@@ -19,7 +19,7 @@ interface EntrySheetProps {
   editingExisting: boolean;
   onCancel: () => void;
   onSwitchMode: (nextMode: EntryMode) => void;
-  onAdjustBid: (playerIdx: number, delta: -1 | 1) => void;
+  onOpenWolkeAdjust: () => void;
   onSave: (draft: number[], bombPlayed?: boolean) => void;
 }
 
@@ -49,7 +49,7 @@ export function EntrySheet({
   editingExisting,
   onCancel,
   onSwitchMode,
-  onAdjustBid,
+  onOpenWolkeAdjust,
   onSave,
 }: EntrySheetProps) {
   const rd = state.rounds[round1Based - 1];
@@ -100,13 +100,38 @@ export function EntrySheet({
 
   const handleNumberTap = (val: number) => {
     const isHardForbidden =
-      analysis.unsetCount > 0 &&
+      !allowWolkeExactSum &&
       isNumberForbiddenForSelected(state, round1Based, mode, draft, selectedPlayer, val);
     if (isHardForbidden) {
       return;
     }
     const nextDraft = [...draft];
     nextDraft[selectedPlayer] = val;
+
+    if (isBids && state.forbidExactBidSum && !allowWolkeExactSum && selectedPlayer !== dealer) {
+      let allNonDealersSet = true;
+      let sumNonDealers = 0;
+      for (let p = 0; p < state.playerCount; p++) {
+        if (p === dealer) continue;
+        const v = nextDraft[p] ?? -1;
+        if (v < 0) {
+          allNonDealersSet = false;
+          break;
+        }
+        sumNonDealers += v;
+      }
+      if (
+        allNonDealersSet &&
+        (nextDraft[dealer] ?? -1) >= 0 &&
+        sumNonDealers + nextDraft[dealer] === round1Based
+      ) {
+        nextDraft[dealer] = -1;
+        setDraft(nextDraft);
+        setSelectedPlayer(dealer);
+        return;
+      }
+    }
+
     setDraft(nextDraft);
 
     // Auto-advance clockwise to the next unset player
@@ -132,36 +157,7 @@ export function EntrySheet({
     }
   }
 
-  let statusText = '';
-  let statusClass = '';
-  if (isBids) {
-    if (analysis.unsetCount === 0 && state.forbidExactBidSum && analysis.sum === round1Based) {
-      if (allowWolkeExactSum) {
-        statusText = `Summe = ${round1Based} (durch 9 ¾ erlaubt)`;
-        statusClass = 'is-warn';
-      } else {
-        statusText = `Summe darf nicht ${round1Based} sein!`;
-        statusClass = 'is-error';
-      }
-    } else if (analysis.unsetCount > 0) {
-      statusText = `Geber: ${state.playerNames[dealer]} · Noch ${analysis.unsetCount} offen`;
-    } else {
-      statusText = `Alle Ansagen fertig · Geber: ${state.playerNames[dealer]}`;
-      statusClass = 'is-success';
-    }
-  } else {
-    if (analysis.unsetCount === 0 && analysis.sum !== expectedTrickSum) {
-      statusText = `Summe muss genau ${expectedTrickSum} sein!${activeBomb ? ' (Bombe)' : ''} (aktuell ${analysis.sum})`;
-      statusClass = 'is-error';
-    } else if (selectedVal >= 0 && selectedBid >= 0) {
-      const delta = calculateRoundDelta(selectedBid, selectedVal);
-      statusText = `${state.playerNames[selectedPlayer]}: ${delta >= 0 ? `+${delta}` : delta} Punkte`;
-      statusClass = delta >= 0 ? 'is-success' : 'is-error';
-    } else {
-      const diff = expectedTrickSum - analysis.sum;
-      statusText = `Offen: ${diff} Stich${Math.abs(diff) === 1 ? '' : 'e'}${activeBomb ? ' · Bombe aktiv' : ''}`;
-    }
-  }
+  const showTrickSumError = !isBids && analysis.unsetCount === 0 && analysis.sum !== expectedTrickSum;
 
   const hasAutoRemaining =
     !isBids &&
@@ -183,9 +179,6 @@ export function EntrySheet({
           >
             <ArrowLeft size={19} />
           </button>
-          <h1 className="entry-title">
-            R{round1Based} {isBids ? 'Ansagen' : 'Stiche'}
-          </h1>
         </div>
         <div className="topbar-right">
           {canSwitchMode && (
@@ -203,6 +196,15 @@ export function EntrySheet({
           </span>
         </div>
       </header>
+
+      <div
+        className={`entry-phase-banner ${isBids ? 'entry-phase-banner--blue' : 'entry-phase-banner--green'}`}
+      >
+        <h1 className="entry-phase-banner__title">
+          {isBids ? 'ANSAGEN' : 'GEMACHTE STICHE'}
+        </h1>
+        <span className="entry-phase-banner__round">Runde {round1Based}</span>
+      </div>
 
       <main className="scroll-content">
         <div className="entry-body">
@@ -257,68 +259,16 @@ export function EntrySheet({
             })}
           </section>
 
-          {/* Current selected player prompt */}
-          <div className="entry-prompt-bar">
-            <span className="entry-prompt-bar__name">
-              {isBids ? 'Ansage' : 'Stiche'} für {state.playerNames[selectedPlayer]}
-            </span>
-            {!isBids && isSpecial && selectedBid >= 0 ? (
-              <div className="entry-wolke-inline">
-                <span className="entry-prompt-bar__hint">
-                  Ans: <strong>{selectedBid}</strong>
-                </span>
-                <button
-                  type="button"
-                  id="btn-entry-wolke-minus"
-                  className="inline-step-btn"
-                  disabled={selectedBid <= 0}
-                  aria-label="Ansage mit Wolke 9 ¾ um 1 verringern"
-                  onClick={() => onAdjustBid(selectedPlayer, -1)}
-                >
-                  <Minus size={13} />1
-                </button>
-                <button
-                  type="button"
-                  id="btn-entry-wolke-plus"
-                  className="inline-step-btn inline-step-btn--plus"
-                  disabled={selectedBid >= round1Based}
-                  aria-label="Ansage mit Wolke 9 ¾ um 1 erhöhen"
-                  onClick={() => onAdjustBid(selectedPlayer, 1)}
-                >
-                  <Plus size={13} />1
-                </button>
-              </div>
-            ) : (
-              <span className="entry-prompt-bar__hint">
-                {!isBids && selectedBid >= 0
-                  ? `Angesagt: ${selectedBid}`
-                  : isBids && state.forbidExactBidSum
-                    ? allowWolkeExactSum
-                      ? `9 ¾ aktiv`
-                      : `Summe ≠ ${round1Based}`
-                    : `0 bis ${round1Based}`}
-              </span>
-            )}
-          </div>
-
-          {/* Adaptive number pad */}
+          {/* Adaptive digit-only number pad */}
           <section
             className="num-grid"
             style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
             aria-label="Zahlen eingeben"
           >
             {Array.from({ length: numCount }, (_, val) => {
-              const wouldViolateRule = isNumberForbiddenForSelected(
-                state,
-                round1Based,
-                mode,
-                draft,
-                selectedPlayer,
-                val,
-              );
-              const isHardForbidden = wouldViolateRule && analysis.unsetCount > 0;
-              const isEditableConflict =
-                wouldViolateRule && analysis.unsetCount === 0 && !allowWolkeExactSum;
+              const isHardForbidden =
+                !allowWolkeExactSum &&
+                isNumberForbiddenForSelected(state, round1Based, mode, draft, selectedPlayer, val);
               const isCurrent = selectedVal === val;
               const isBidHint = !isBids && selectedBid === val;
               const isAutoRemaining = hasAutoRemaining && remainingForSelected === val;
@@ -332,23 +282,13 @@ export function EntrySheet({
                     ? 'is-current-bid'
                     : 'is-current-trick'
                   : '',
-                !isHardForbidden && !isCurrent && isEditableConflict ? 'is-conflict-warn' : '',
-                !isHardForbidden && !isCurrent && !isEditableConflict && isAutoRemaining
-                  ? 'is-auto-remaining'
-                  : '',
-                !isHardForbidden && !isCurrent && !isEditableConflict && !isAutoRemaining && isBidHint
+                !isHardForbidden && !isCurrent && isAutoRemaining ? 'is-auto-remaining' : '',
+                !isHardForbidden && !isCurrent && !isAutoRemaining && isBidHint
                   ? 'is-bid-hint'
                   : '',
               ]
                 .filter(Boolean)
                 .join(' ');
-
-              let tagText = '';
-              if (isHardForbidden) tagText = 'Gesperrt';
-              else if (isEditableConflict) tagText = `Sum=${round1Based}`;
-              else if (isAutoRemaining && isBidHint) tagText = 'Rest·Ans';
-              else if (isAutoRemaining) tagText = 'Rest';
-              else if (isBidHint) tagText = 'Ansage';
 
               return (
                 <button
@@ -360,52 +300,58 @@ export function EntrySheet({
                   aria-label={
                     isHardForbidden
                       ? `${val} gesperrt wegen Regel Summe ungleich ${round1Based}`
-                      : isEditableConflict
-                        ? `${val} (ergibt Summe ${round1Based}, noch anpassen vor Speichern)`
-                        : isAutoRemaining
-                          ? `${val} (Rest)`
-                          : `${val}`
+                      : isAutoRemaining
+                        ? `${val} (Rest)`
+                        : `${val}`
                   }
                   onClick={() => handleNumberTap(val)}
                 >
                   <span className="num-btn__digit">{val}</span>
-                  {tagText && <span className="num-btn__tag">{tagText}</span>}
                 </button>
               );
             })}
           </section>
 
-          {/* Bombe special card toggle (Sonderversion, tricks mode only) */}
+          {/* Special cards (Sonderversion, tricks mode only) */}
           {!isBids && isSpecial && (
-            <button
-              type="button"
-              id="btn-entry-bomb-toggle"
-              className={`bomb-toggle${bombPlayed ? ' is-on' : ''}`}
-              role="switch"
-              aria-checked={bombPlayed}
-              onClick={() => setBombPlayed((prev) => !prev)}
-            >
-              <span className="bomb-toggle__left">
-                <Flame size={17} />
-                <span className="bomb-toggle__text">
-                  <span className="bomb-toggle__title">Bombe im Stich (−1 Stich)</span>
-                  <span className="bomb-toggle__sub">
-                    Erwartete Stiche: {expectedTrickSum} statt {round1Based}
-                  </span>
+            <div className="entry-special-row">
+              <button
+                type="button"
+                id="btn-entry-wolke-adjust"
+                className="entry-wolke-btn"
+                aria-label="Wolke 9 ¾ Ansage anpassen"
+                onClick={onOpenWolkeAdjust}
+              >
+                <Cloud size={16} />
+                <span>9 ¾ (±1)</span>
+              </button>
+              <button
+                type="button"
+                id="btn-entry-bomb-toggle"
+                className={`bomb-toggle${bombPlayed ? ' is-on' : ''}`}
+                role="switch"
+                aria-checked={bombPlayed}
+                onClick={() => setBombPlayed((prev) => !prev)}
+              >
+                <span className="bomb-toggle__left">
+                  <Flame size={16} />
+                  <span className="bomb-toggle__title">Bombe (−1)</span>
                 </span>
-              </span>
-              <span className={`toggle-pill${bombPlayed ? ' is-on' : ''}`}>
-                {bombPlayed ? 'AN' : 'AUS'}
-              </span>
-            </button>
+                <span className={`toggle-pill${bombPlayed ? ' is-on' : ''}`}>
+                  {bombPlayed ? 'AN' : 'AUS'}
+                </span>
+              </button>
+            </div>
           )}
         </div>
       </main>
 
       <footer className="bottom-bar">
-        <div className={`entry-status-line ${statusClass}`} id="entry-status-line">
-          {statusText}
-        </div>
+        {showTrickSumError && (
+          <div className="entry-status-line is-error" id="entry-status-line">
+            Summe muss {expectedTrickSum} sein!
+          </div>
+        )}
         <button
           type="button"
           id="btn-entry-save"

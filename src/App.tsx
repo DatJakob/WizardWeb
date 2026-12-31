@@ -43,7 +43,7 @@ export function App() {
     editingExisting: false,
   });
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [wolkeOpen, setWolkeOpen] = useState(false);
+  const [wolkeRound, setWolkeRound] = useState<number | null>(null);
   const [renameIdx, setRenameIdx] = useState<number | null>(null);
   const [keepAwake, setKeepAwake] = useState<boolean>(() => loadKeepAwakePref());
 
@@ -60,8 +60,8 @@ export function App() {
       if (e.key === 'Escape') {
         if (renameIdx !== null) {
           setRenameIdx(null);
-        } else if (wolkeOpen) {
-          setWolkeOpen(false);
+        } else if (wolkeRound !== null) {
+          setWolkeRound(null);
         } else if (optionsOpen) {
           setOptionsOpen(false);
         }
@@ -69,7 +69,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [optionsOpen, renameIdx, wolkeOpen]);
+  }, [optionsOpen, renameIdx, wolkeRound]);
 
   const handleStartGame = useCallback(
     (playerCount: number, names: string[], gameVersion: GameVersion) => {
@@ -157,16 +157,8 @@ export function App() {
     });
   }, []);
 
-  const edgeBarClass =
-    screen === 'entry'
-      ? entryContext.mode === 'bids'
-        ? 'ios-edge-bar ios-edge-bar--blue'
-        : 'ios-edge-bar ios-edge-bar--green'
-      : 'ios-edge-bar';
-
   return (
     <div className="app-backdrop">
-      <div id="ios-edge-bar" className={edgeBarClass} aria-hidden="true" />
       <div className="app-shell">
         {screen === 'setup' && (
           <SetupScreen
@@ -183,7 +175,7 @@ export function App() {
             onOpenOptions={() => setOptionsOpen(true)}
             onOpenRankings={() => setScreen('rankings')}
             onOpenNewGame={() => setScreen('setup')}
-            onOpenWolkeAdjust={() => setWolkeOpen(true)}
+            onOpenWolkeAdjust={() => setWolkeRound(gameState.currentRound)}
             onRenamePlayer={(idx) => setRenameIdx(idx)}
             onOpenEntry={handleOpenEntry}
           />
@@ -198,9 +190,7 @@ export function App() {
             editingExisting={entryContext.editingExisting}
             onCancel={() => setScreen('scorepad')}
             onSwitchMode={handleSwitchEntryMode}
-            onAdjustBid={(playerIdx, delta) =>
-              handleAdjustBid(entryContext.round1Based, playerIdx, delta)
-            }
+            onOpenWolkeAdjust={() => setWolkeRound(entryContext.round1Based)}
             onSave={handleSaveEntry}
           />
         )}
@@ -230,14 +220,14 @@ export function App() {
           />
         )}
 
-        {wolkeOpen && gameState.phase === 'scoring' && (
+        {wolkeRound !== null && (
           <WolkeAdjustModal
             state={gameState}
-            round1Based={gameState.currentRound}
+            round1Based={wolkeRound}
             onAdjustBid={(playerIdx, delta) =>
-              handleAdjustBid(gameState.currentRound, playerIdx, delta)
+              handleAdjustBid(wolkeRound, playerIdx, delta)
             }
-            onClose={() => setWolkeOpen(false)}
+            onClose={() => setWolkeRound(null)}
           />
         )}
 

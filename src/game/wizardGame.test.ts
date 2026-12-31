@@ -130,27 +130,47 @@ describe('round progression and past-round editing', () => {
 });
 
 describe('isNumberForbiddenForSelected (Summe != R)', () => {
-  it('forbids the exact value that would make bids sum to round number for the last bidder', () => {
+  it('forbids the exact value only for the dealer once all non-dealers have entered bids', () => {
     const state = startNewGame(initDefaultGameState(), 4, true);
-    // Round 3, players 0..2 bid [1, 1, 0] -> sumOthers = 2, player 3 is last unset -> 1 is forbidden
-    const draft = [1, 1, 0, -1, -1, -1];
-    expect(isNumberForbiddenForSelected(state, 3, 'bids', draft, 3, 1)).toBe(true);
-    expect(isNumberForbiddenForSelected(state, 3, 'bids', draft, 3, 0)).toBe(false);
-    expect(isNumberForbiddenForSelected(state, 3, 'bids', draft, 3, 2)).toBe(false);
+    // Round 4, firstDealer = 0 -> dealer is player 3
+    // Non-dealers 0..2 bid [1, 1, 0] -> sumNonDealers = 2, dealer (3) cannot bid 2
+    const dealerLastUnset = [1, 1, 0, -1, -1, -1];
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', dealerLastUnset, 3, 2)).toBe(true);
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', dealerLastUnset, 3, 0)).toBe(false);
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', dealerLastUnset, 3, 1)).toBe(false);
 
-    // When editing a player while everyone is set (unsetCount === 0)
-    const fullDraft = [1, 1, 0, 2, -1, -1];
-    expect(isNumberForbiddenForSelected(state, 3, 'bids', fullDraft, 3, 1)).toBe(true);
-    expect(isNumberForbiddenForSelected(state, 3, 'bids', fullDraft, 0, 0)).toBe(true);
+    // Non-dealers are NEVER forbidden, even when unsetCount === 0 or unsetCount === 1
+    const fullDraft = [1, 1, 0, 1, -1, -1];
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', fullDraft, 3, 2)).toBe(true);
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', fullDraft, 0, 2)).toBe(false);
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', fullDraft, 1, 2)).toBe(false);
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', fullDraft, 2, 1)).toBe(false);
 
-    // Not forbidden when more than 1 player is unset
-    const earlyDraft = [1, -1, -1, -1, -1, -1];
-    expect(isNumberForbiddenForSelected(state, 3, 'bids', earlyDraft, 1, 2)).toBe(false);
+    // Non-dealer is the last unset player while dealer already has a bid -> non-dealer still NOT forbidden
+    const nonDealerLastUnset = [1, 1, -1, 1, -1, -1];
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', nonDealerLastUnset, 2, 1)).toBe(false);
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', nonDealerLastUnset, 2, 0)).toBe(false);
+
+    // Dealer is NOT forbidden while any non-dealer is still unset
+    const nonDealerStillUnset = [1, -1, 0, -1, -1, -1];
+    expect(isNumberForbiddenForSelected(state, 4, 'bids', nonDealerStillUnset, 3, 3)).toBe(false);
+
+    // Round 1, dealer is player 0
+    const r1NonDealersDone = [-1, 0, 0, 0, -1, -1];
+    expect(isNumberForbiddenForSelected(state, 1, 'bids', r1NonDealersDone, 0, 1)).toBe(true);
+    expect(isNumberForbiddenForSelected(state, 1, 'bids', r1NonDealersDone, 0, 0)).toBe(false);
+    expect(isNumberForbiddenForSelected(state, 1, 'bids', r1NonDealersDone, 1, 1)).toBe(false);
+
+    // Nothing forbidden when sumNonDealers > round1Based
+    const overBidDraft = [2, 2, 1, -1, -1, -1];
+    for (let v = 0; v <= 4; v++) {
+      expect(isNumberForbiddenForSelected(state, 4, 'bids', overBidDraft, 3, v)).toBe(false);
+    }
 
     // Not forbidden in tricks mode or when rule is off
-    expect(isNumberForbiddenForSelected(state, 3, 'tricks', draft, 3, 1)).toBe(false);
+    expect(isNumberForbiddenForSelected(state, 4, 'tricks', dealerLastUnset, 3, 2)).toBe(false);
     const ruleOff = { ...state, forbidExactBidSum: false };
-    expect(isNumberForbiddenForSelected(ruleOff, 3, 'bids', draft, 3, 1)).toBe(false);
+    expect(isNumberForbiddenForSelected(ruleOff, 4, 'bids', dealerLastUnset, 3, 2)).toBe(false);
   });
 
   it('analyzes draft sums and remaining accurately', () => {

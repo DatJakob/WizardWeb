@@ -390,17 +390,22 @@ export function isNumberForbiddenForSelected(
   if (mode !== 'bids' || !state.forbidExactBidSum) {
     return false;
   }
-  const { unsetCount, lastUnsetIdx, sumOthersForSelected } = computeDraftAnalysis(
-    draft,
-    state.playerCount,
-    selectedPlayer,
-  );
-  const selectedIsLast =
-    (unsetCount === 1 && lastUnsetIdx === selectedPlayer) || unsetCount === 0;
-  if (!selectedIsLast) {
+  const dealer = getDealerForRound(state, round1Based);
+  if (selectedPlayer !== dealer) {
     return false;
   }
-  return sumOthersForSelected + value === round1Based;
+  let sumNonDealers = 0;
+  for (let p = 0; p < state.playerCount; p++) {
+    if (p === dealer) {
+      continue;
+    }
+    const val = draft[p] ?? -1;
+    if (val < 0) {
+      return false;
+    }
+    sumNonDealers += val;
+  }
+  return sumNonDealers + value === round1Based;
 }
 
 export function computeStandings(state: WizardGameState): PlayerStanding[] {
