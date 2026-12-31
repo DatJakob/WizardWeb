@@ -238,10 +238,15 @@ describe('sanitizeGameState', () => {
     expect(clean.playerNames).toHaveLength(MAX_PLAYERS);
   });
 
+  it('defaults forbidExactBidSum to true in initDefaultGameState', () => {
+    expect(initDefaultGameState().forbidExactBidSum).toBe(true);
+  });
+
   it('preserves valid Sonderversion fields and clamps out-of-range wolkeDelta', () => {
     const clean = sanitizeGameState({
       playerCount: 4,
       gameVersion: 'special',
+      forbidExactBidSum: false,
       rounds: [
         {
           bid: [1, 0, 1, 0],
@@ -254,6 +259,7 @@ describe('sanitizeGameState', () => {
       ],
     });
     expect(clean.gameVersion).toBe('special');
+    expect(clean.forbidExactBidSum).toBe(true);
     expect(clean.rounds[0].wolkeDelta).toEqual([1, 0, 0, 0, 0, 0]);
     expect(clean.rounds[0].bombPlayed).toBe(true);
   });

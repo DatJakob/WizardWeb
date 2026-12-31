@@ -5,7 +5,6 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   isDefaultPlayerName,
-  maxRoundsForPlayers,
   type GameVersion,
   type WizardGameState,
 } from '../game/wizardGame';
@@ -13,12 +12,7 @@ import {
 interface SetupScreenProps {
   state: WizardGameState;
   onResume: () => void;
-  onStartGame: (
-    playerCount: number,
-    forbidExactBidSum: boolean,
-    names: string[],
-    gameVersion: GameVersion,
-  ) => void;
+  onStartGame: (playerCount: number, names: string[], gameVersion: GameVersion) => void;
 }
 
 const PLAYER_COUNTS = Array.from(
@@ -29,10 +23,7 @@ const PLAYER_COUNTS = Array.from(
 export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) {
   const [gameVersion, setGameVersion] = useState<GameVersion>(state.gameVersion);
   const [playerCount, setPlayerCount] = useState<number>(state.playerCount);
-  const [forbidExactSum, setForbidExactSum] = useState<boolean>(state.forbidExactBidSum);
   const [names, setNames] = useState<string[]>(() => [...state.playerNames]);
-
-  const totalRounds = maxRoundsForPlayers(playerCount);
 
   const handleNameChange = (idx: number, value: string) => {
     setNames((prev) => {
@@ -43,7 +34,7 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
   };
 
   const handleSubmit = () => {
-    onStartGame(playerCount, forbidExactSum, names, gameVersion);
+    onStartGame(playerCount, names, gameVersion);
   };
 
   return (
@@ -54,7 +45,6 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
             <img src="/favicon.svg" alt="" className="brand-icon" />
             WIZARD
           </h1>
-          <span className="round-badge">Neues Spiel</span>
         </div>
         {state.gameActive && (
           <div className="topbar-right">
@@ -73,11 +63,6 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
 
       <main className="scroll-content">
         <div className="setup-body">
-          <p className="setup-intro">
-            Digitaler Punkteblock für euren Wizard-Abend. Alle Spielstände bleiben lokal auf dem
-            Gerät gespeichert.
-          </p>
-
           <section aria-labelledby="setup-version-heading">
             <div className="section-heading">
               <h2 id="setup-version-heading" className="section-title">
@@ -96,7 +81,7 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
                   <Layers size={16} />
                   Standard
                 </span>
-                <span className="version-card__desc">Klassisch (60 Karten)</span>
+                <span className="version-card__desc">Klassisch</span>
               </button>
               <button
                 type="button"
@@ -109,7 +94,7 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
                   <Cloud size={16} />
                   Sonderversion
                 </span>
-                <span className="version-card__desc">Mit Wolke 9 ¾ &amp; Bombe</span>
+                <span className="version-card__desc">9 ¾ &amp; Bombe</span>
               </button>
             </div>
           </section>
@@ -119,7 +104,6 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
               <h2 id="setup-players-heading" className="section-title">
                 Spieleranzahl
               </h2>
-              <span className="section-meta">{totalRounds} Runden</span>
             </div>
             <div className="player-count-grid" role="group" aria-label="Spieleranzahl wählen">
               {PLAYER_COUNTS.map((count) => {
@@ -134,7 +118,6 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
                     onClick={() => setPlayerCount(count)}
                   >
                     <span className="count-card__num">{count}</span>
-                    <span className="count-card__rounds">{maxRoundsForPlayers(count)} Rd.</span>
                   </button>
                 );
               })}
@@ -146,7 +129,6 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
               <h2 id="setup-names-heading" className="section-title">
                 Spielernamen
               </h2>
-              <span className="section-meta">max. {MAX_NAME_LEN} Zeichen</span>
             </div>
             <div className="names-grid">
               {Array.from({ length: playerCount }, (_, idx) => {
@@ -187,32 +169,6 @@ export function SetupScreen({ state, onResume, onStartGame }: SetupScreenProps) 
                 );
               })}
             </div>
-          </section>
-
-          <section aria-labelledby="setup-rules-heading">
-            <div className="section-heading">
-              <h2 id="setup-rules-heading" className="section-title">
-                Optionen
-              </h2>
-            </div>
-            <button
-              type="button"
-              id="btn-setup-rule-toggle"
-              className={`rule-card${forbidExactSum ? ' is-on' : ''}`}
-              role="switch"
-              aria-checked={forbidExactSum}
-              onClick={() => setForbidExactSum((prev) => !prev)}
-            >
-              <span className="rule-card__text">
-                <span className="rule-card__title">Hausregel: Summe ≠ Runde</span>
-                <span className="rule-card__desc">
-                  Letzter Ansager darf nicht genau aufgehen lassen.
-                </span>
-              </span>
-              <span className={`toggle-pill${forbidExactSum ? ' is-on' : ''}`}>
-                {forbidExactSum ? 'AN' : 'AUS'}
-              </span>
-            </button>
           </section>
         </div>
       </main>

@@ -223,6 +223,7 @@ export function EntrySheet({
 
               const cardClasses = [
                 'player-card',
+                isDealer ? 'is-dealer' : '',
                 isSelected ? `is-selected ${isBids ? 'is-bids' : 'is-tricks'}` : '',
                 isHit ? 'is-hit' : '',
                 isMiss ? 'is-miss' : '',
@@ -239,10 +240,8 @@ export function EntrySheet({
                   aria-pressed={isSelected}
                   onClick={() => setSelectedPlayer(p)}
                 >
-                  <span className="player-card__name">
-                    {state.playerNames[p]}
-                    {isDealer ? '*' : ''}
-                  </span>
+                  {isDealer && <span className="sp-dealer-bar" aria-hidden="true" />}
+                  <span className="player-card__name">{state.playerNames[p]}</span>
                   <span className={`player-card__val${val < 0 ? ' is-unset' : ''}`}>
                     {val < 0 ? '?' : val}
                   </span>
@@ -251,9 +250,7 @@ export function EntrySheet({
                       ? showTrickEval
                         ? `Ans:${bidVal} (${delta >= 0 ? `+${delta}` : delta})`
                         : `Ans: ${bidVal}`
-                      : isDealer
-                        ? 'Geber'
-                        : '\u00A0'}
+                      : '\u00A0'}
                   </span>
                 </button>
               );
@@ -264,7 +261,6 @@ export function EntrySheet({
           <div className="entry-prompt-bar">
             <span className="entry-prompt-bar__name">
               {isBids ? 'Ansage' : 'Stiche'} für {state.playerNames[selectedPlayer]}
-              {selectedPlayer === dealer ? ' *' : ''}
             </span>
             {!isBids && isSpecial && selectedBid >= 0 ? (
               <div className="entry-wolke-inline">
@@ -402,30 +398,6 @@ export function EntrySheet({
                 {bombPlayed ? 'AN' : 'AUS'}
               </span>
             </button>
-          )}
-
-          {/* Compact contextual legend */}
-          {(isBids ? state.forbidExactBidSum : true) && (
-            <div className="entry-legend" aria-hidden="true">
-              {isBids && state.forbidExactBidSum && (
-                <span className="legend-chip">
-                  <span className="legend-swatch legend-swatch--red" />
-                  Gesperrt (Summe ≠ {round1Based})
-                </span>
-              )}
-              {!isBids && (
-                <>
-                  <span className="legend-chip">
-                    <span className="legend-swatch legend-swatch--blue" />
-                    Ansage
-                  </span>
-                  <span className="legend-chip">
-                    <span className="legend-swatch legend-swatch--green" />
-                    Reststiche
-                  </span>
-                </>
-              )}
-            </div>
           )}
         </div>
       </main>

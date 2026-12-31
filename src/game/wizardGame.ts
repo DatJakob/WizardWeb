@@ -82,7 +82,7 @@ export function initDefaultGameState(): WizardGameState {
     currentRound: 1,
     phase: 'bidding',
     gameVersion: 'standard',
-    forbidExactBidSum: false,
+    forbidExactBidSum: true,
     firstDealer: 0,
     gameActive: false,
     rounds: createEmptyRounds(),
@@ -195,7 +195,7 @@ export function getExpectedTrickSum(round1Based: number, bombPlayed: boolean): n
 export function startNewGame(
   state: WizardGameState,
   playerCount: number,
-  forbidExactBidSum: boolean,
+  forbidExactBidSum = true,
   playerNames?: string[],
   gameVersion?: GameVersion,
 ): WizardGameState {
@@ -500,7 +500,7 @@ export function sanitizeGameState(raw: unknown): WizardGameState {
 
   const phase: RoundPhase = isValidPhase(obj.phase) ? obj.phase : 'bidding';
   const gameVersion: GameVersion = obj.gameVersion === 'special' ? 'special' : 'standard';
-  const forbidExactBidSum = Boolean(obj.forbidExactBidSum);
+  const forbidExactBidSum = true;
 
   const rawDealer = typeof obj.firstDealer === 'number' && Number.isFinite(obj.firstDealer)
     ? Math.trunc(obj.firstDealer)

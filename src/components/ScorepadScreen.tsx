@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { ArrowRight, Cloud, SlidersHorizontal, Star, Trophy } from 'lucide-react';
+import { ArrowRight, Cloud, SlidersHorizontal, Trophy } from 'lucide-react';
 import {
   calculateRoundDelta,
   getDealerForRound,
-  getFirstBidderForRound,
   maxRoundsForPlayers,
   type EntryMode,
   type WizardGameState,
@@ -40,7 +39,6 @@ export function ScorepadScreen({
   const playerCount = state.playerCount;
   const maxR = maxRoundsForPlayers(playerCount);
   const dealer = getDealerForRound(state, state.currentRound);
-  const firstBidder = getFirstBidderForRound(state, state.currentRound);
   const isSpecial = state.gameVersion === 'special';
 
   // Precompute cumulative score rows & current totals
@@ -132,9 +130,6 @@ export function ScorepadScreen({
             <img src="/favicon.svg" alt="" className="brand-icon" />
             WIZARD
           </h1>
-          <span className="round-badge" id="scorepad-round-badge">
-            {state.phase === 'gameOver' ? `ENDE (${maxR})` : `R ${state.currentRound}/${maxR}`}
-          </span>
         </div>
 
         <div className="topbar-right">
@@ -178,11 +173,6 @@ export function ScorepadScreen({
               {isDealer && <span className="sp-dealer-bar" aria-hidden="true" />}
               <span className="sp-hdr-name">
                 <span className="sp-hdr-name-text">{state.playerNames[p]}</span>
-                {isDealer && (
-                  <span className="sp-hdr-star" aria-label="Geber">
-                    *
-                  </span>
-                )}
               </span>
               {hasCompletedRound && (
                 <span className={`sp-hdr-total${total < 0 ? ' is-neg' : ''}`}>{total}</span>
@@ -290,33 +280,9 @@ export function ScorepadScreen({
             </div>
           );
         })}
-
-        <div className="scorepad-hint-row">
-          Tipp: Runde antippen zum Korrigieren · Namen oben antippen zum Umbenennen
-        </div>
       </main>
 
       <footer className="bottom-bar">
-        <div className="dealer-strip">
-          <span className="dealer-strip__item">
-            {state.phase === 'gameOver' ? (
-              <>
-                <strong>Partie beendet</strong> · {maxR} Runden gespielt
-              </>
-            ) : (
-              <>
-                <Star size={12} className="dealer-dot" fill="currentColor" />
-                Geber: <strong>{state.playerNames[dealer]}</strong> · Start:{' '}
-                <strong>{state.playerNames[firstBidder]}</strong>
-              </>
-            )}
-          </span>
-          <span className="dealer-strip__chips">
-            {isSpecial && <span className="rule-chip rule-chip--special">9 ¾</span>}
-            {state.forbidExactBidSum && <span className="rule-chip">Summe ≠ R</span>}
-          </span>
-        </div>
-
         {isSpecial && state.phase === 'scoring' ? (
           <div className="scorepad-cta-row">
             <button

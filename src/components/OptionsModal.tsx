@@ -8,7 +8,6 @@ interface OptionsModalProps {
   wakeLockSupported: boolean;
   wakeLockActive: boolean;
   onToggleGameVersion: () => void;
-  onToggleRule: () => void;
   onCycleDealer: () => void;
   onToggleKeepAwake: () => void;
   onNewGame: () => void;
@@ -21,7 +20,6 @@ export function OptionsModal({
   wakeLockSupported,
   wakeLockActive,
   onToggleGameVersion,
-  onToggleRule,
   onCycleDealer,
   onToggleKeepAwake,
   onNewGame,
@@ -86,28 +84,11 @@ export function OptionsModal({
               <span className="modal-row-sub">
                 {isSpecial
                   ? 'Sonderversion — Wolke 9 ¾ & Bombe aktiv'
-                  : 'Standard — klassisches Wizard (60 Karten)'}
+                  : 'Standard'}
               </span>
             </span>
             <span className={`toggle-pill${isSpecial ? ' is-on' : ''}`}>
               {isSpecial ? '9 ¾' : 'STD'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-opt-rule-toggle"
-            className="modal-row-btn"
-            role="switch"
-            aria-checked={state.forbidExactBidSum}
-            onClick={onToggleRule}
-          >
-            <span className="modal-row-label">
-              <span className="modal-row-title">Regel „Summe ≠ R“</span>
-              <span className="modal-row-sub">Sperrt die verbotene letzte Ansage</span>
-            </span>
-            <span className={`toggle-pill${state.forbidExactBidSum ? ' is-on' : ''}`}>
-              {state.forbidExactBidSum ? 'AN' : 'AUS'}
             </span>
           </button>
 

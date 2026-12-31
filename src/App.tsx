@@ -72,15 +72,8 @@ export function App() {
   }, [optionsOpen, renameIdx, wolkeOpen]);
 
   const handleStartGame = useCallback(
-    (
-      playerCount: number,
-      forbidExactBidSum: boolean,
-      names: string[],
-      gameVersion: GameVersion,
-    ) => {
-      setGameState((prev) =>
-        startNewGame(prev, playerCount, forbidExactBidSum, names, gameVersion),
-      );
+    (playerCount: number, names: string[], gameVersion: GameVersion) => {
+      setGameState((prev) => startNewGame(prev, playerCount, true, names, gameVersion));
       setScreen('scorepad');
     },
     [],
@@ -149,13 +142,6 @@ export function App() {
     }));
   }, []);
 
-  const handleToggleRule = useCallback(() => {
-    setGameState((prev) => ({
-      ...prev,
-      forbidExactBidSum: !prev.forbidExactBidSum,
-    }));
-  }, []);
-
   const handleCycleDealer = useCallback(() => {
     setGameState((prev) => ({
       ...prev,
@@ -171,12 +157,20 @@ export function App() {
     });
   }, []);
 
+  const edgeBarClass =
+    screen === 'entry'
+      ? entryContext.mode === 'bids'
+        ? 'ios-edge-bar ios-edge-bar--blue'
+        : 'ios-edge-bar ios-edge-bar--green'
+      : 'ios-edge-bar';
+
   return (
     <div className="app-backdrop">
+      <div id="ios-edge-bar" className={edgeBarClass} aria-hidden="true" />
       <div className="app-shell">
         {screen === 'setup' && (
           <SetupScreen
-            key={`${gameState.gameVersion}-${gameState.playerCount}-${gameState.forbidExactBidSum}-${gameState.playerNames.join('|')}`}
+            key={`${gameState.gameVersion}-${gameState.playerCount}-${gameState.playerNames.join('|')}`}
             state={gameState}
             onResume={() => setScreen('scorepad')}
             onStartGame={handleStartGame}
@@ -226,7 +220,6 @@ export function App() {
             wakeLockSupported={wakeLock.supported}
             wakeLockActive={wakeLock.active}
             onToggleGameVersion={handleToggleGameVersion}
-            onToggleRule={handleToggleRule}
             onCycleDealer={handleCycleDealer}
             onToggleKeepAwake={handleToggleKeepAwake}
             onNewGame={() => {

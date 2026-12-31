@@ -1,5 +1,5 @@
 import { Cloud, Minus, Plus, X } from 'lucide-react';
-import { getDealerForRound, type WizardGameState } from '../game/wizardGame';
+import { type WizardGameState } from '../game/wizardGame';
 
 interface WolkeAdjustModalProps {
   state: WizardGameState;
@@ -15,7 +15,6 @@ export function WolkeAdjustModal({
   onClose,
 }: WolkeAdjustModalProps) {
   const rd = state.rounds[round1Based - 1];
-  const dealer = getDealerForRound(state, round1Based);
   const bidSum = Array.from({ length: state.playerCount }, (_, p) => {
     const val = rd?.bid[p] ?? -1;
     return val >= 0 ? val : 0;
@@ -52,25 +51,16 @@ export function WolkeAdjustModal({
         </div>
 
         <div className="modal-body">
-          <p className="wolke-hint">
-            Ansage während der Runde um −1 oder +1 anpassen (Summe = {round1Based} ist dabei
-            erlaubt).
-          </p>
-
           <div className="wolke-list">
             {Array.from({ length: state.playerCount }, (_, p) => {
               const bidVal = rd?.bid[p] ?? 0;
               const delta = rd?.wolkeDelta[p] ?? 0;
               const originalBid = bidVal - delta;
-              const isDealer = p === dealer;
 
               return (
                 <div className="wolke-row" key={p}>
                   <div className="wolke-row__info">
-                    <span className="wolke-row__name">
-                      {state.playerNames[p]}
-                      {isDealer ? ' *' : ''}
-                    </span>
+                    <span className="wolke-row__name">{state.playerNames[p]}</span>
                     <div className="wolke-row__meta">
                       <span className="wolke-row__current">
                         Ansage: <strong>{bidVal}</strong>
