@@ -321,17 +321,12 @@ export function EntrySheet({
                 type="button"
                 id="btn-entry-bomb-toggle"
                 className={`bomb-toggle${bombPlayed ? ' is-on' : ''}`}
-                role="switch"
-                aria-checked={bombPlayed}
+                aria-pressed={bombPlayed}
+                aria-label="Bombe in dieser Runde"
                 onClick={() => setBombPlayed((prev) => !prev)}
               >
-                <span className="bomb-toggle__left">
-                  <Flame size={16} />
-                  <span className="bomb-toggle__title">Bombe</span>
-                </span>
-                <span className={`toggle-pill${bombPlayed ? ' is-on' : ''}`}>
-                  {bombPlayed ? 'AN' : 'AUS'}
-                </span>
+                <Flame size={16} />
+                <span>Bombe</span>
               </button>
             </div>
           )}
