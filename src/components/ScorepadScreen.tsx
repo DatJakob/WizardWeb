@@ -101,9 +101,9 @@ export function ScorepadScreen({
 
   const ctaLabel =
     state.phase === 'bidding'
-      ? `R${state.currentRound}: Ansagen eintragen`
+      ? 'Ansagen eintragen'
       : state.phase === 'scoring'
-        ? `R${state.currentRound}: Stiche eintragen`
+        ? 'Stiche eintragen'
         : 'Endergebnis anzeigen';
 
   const ctaClass =

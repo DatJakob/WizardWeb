@@ -179,6 +179,10 @@ export function EntrySheet({
           >
             <ArrowLeft size={19} />
           </button>
+          <h1 className="entry-topbar-title">
+            {isBids ? 'ANSAGEN' : 'STICHE'}
+          </h1>
+          <span className="entry-topbar-round">Runde {round1Based}</span>
         </div>
         <div className="topbar-right">
           {canSwitchMode && (
@@ -191,20 +195,8 @@ export function EntrySheet({
               {isBids ? '→ Stiche' : '→ Ansagen'}
             </button>
           )}
-          <span className={`sum-pill ${sumPillClass}`} id="entry-sum-pill">
-            {analysis.sum}/{isBids ? round1Based : expectedTrickSum}
-          </span>
         </div>
       </header>
-
-      <div
-        className={`entry-phase-banner ${isBids ? 'entry-phase-banner--blue' : 'entry-phase-banner--green'}`}
-      >
-        <h1 className="entry-phase-banner__title">
-          {isBids ? 'ANSAGEN' : 'GEMACHTE STICHE'}
-        </h1>
-        <span className="entry-phase-banner__round">Runde {round1Based}</span>
-      </div>
 
       <main className="scroll-content">
         <div className="entry-body">
@@ -352,17 +344,35 @@ export function EntrySheet({
             Summe muss {expectedTrickSum} sein!
           </div>
         )}
-        <button
-          type="button"
-          id="btn-entry-save"
-          className={`cta-btn ${isBids ? 'cta-btn--blue' : 'cta-btn--green'}`}
-          disabled={!validToSave}
-          onClick={() => onSave(draft, isSpecial && !isBids ? bombPlayed : undefined)}
-        >
-          <Check size={19} />
-          {isBids ? 'Ansagen speichern' : 'Stiche speichern'}
-          {validToSave && <ArrowRight size={17} />}
-        </button>
+        <div className="entry-cta-row">
+          <div
+            className={`entry-sum-box ${isBids ? 'is-bids' : 'is-tricks'} ${sumPillClass}`}
+            id="entry-sum-pill"
+            aria-label={
+              isBids
+                ? `Angesagt: ${analysis.sum} von ${round1Based}`
+                : `Stiche: ${analysis.sum} von ${expectedTrickSum}`
+            }
+          >
+            <span className="entry-sum-box__val">
+              {analysis.sum}/{isBids ? round1Based : expectedTrickSum}
+            </span>
+            <span className="entry-sum-box__label">
+              {isBids ? 'Angesagt' : 'Stiche'}
+            </span>
+          </div>
+          <button
+            type="button"
+            id="btn-entry-save"
+            className={`cta-btn ${isBids ? 'cta-btn--blue' : 'cta-btn--green'}`}
+            disabled={!validToSave}
+            onClick={() => onSave(draft, isSpecial && !isBids ? bombPlayed : undefined)}
+          >
+            <Check size={19} />
+            {isBids ? 'Ansagen speichern' : 'Stiche speichern'}
+            {validToSave && <ArrowRight size={17} />}
+          </button>
+        </div>
       </footer>
     </div>
   );

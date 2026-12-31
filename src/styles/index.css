@@ -255,12 +255,12 @@ input:focus-visible,
 
 .topbar--blue {
   background: #14326e;
-  border-bottom-color: #1e4294;
+  border-bottom: 2px solid #3b82f6;
 }
 
 .topbar--green {
   background: #0f442a;
-  border-bottom-color: #17623d;
+  border-bottom: 2px solid #22c55e;
 }
 
 .topbar-left,
@@ -998,75 +998,109 @@ input:focus-visible,
 }
 
 /* ---------- ENTRY SHEET (Ansagen / Stiche) ---------- */
-.entry-phase-banner {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px calc(14px + var(--sar)) 10px calc(14px + var(--sal));
-  border-bottom: 2px solid transparent;
-}
-
-.entry-phase-banner--blue {
-  background: linear-gradient(180deg, #173a7e 0%, #112b5e 100%);
-  border-bottom-color: #3b82f6;
-}
-
-.entry-phase-banner--green {
-  background: linear-gradient(180deg, #125233 0%, #0d3d26 100%);
-  border-bottom-color: #22c55e;
-}
-
-.entry-phase-banner__title {
+.entry-topbar-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  line-height: 1.1;
+  letter-spacing: 0.04em;
+  line-height: 1;
   color: var(--col-white);
   white-space: nowrap;
 }
 
-.entry-phase-banner__round {
+.entry-topbar-round {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(0, 0, 0, 0.3);
   color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.sum-pill {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  padding: 4px 8px;
-  border-radius: 7px;
-  background: rgba(0, 0, 0, 0.34);
+.entry-cta-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.entry-sum-box {
+  min-height: 52px;
+  min-width: 76px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.entry-sum-box.is-bids {
+  background: var(--col-blue-bg);
+  border-color: rgba(59, 130, 246, 0.55);
   color: var(--col-white);
+}
+
+.entry-sum-box.is-bids .entry-sum-box__label {
+  color: var(--col-blue-text);
+}
+
+.entry-sum-box.is-warn {
+  background: var(--col-gold-bg);
+  border-color: var(--col-gold);
+  color: var(--col-gold-light);
+}
+
+.entry-sum-box.is-warn .entry-sum-box__label {
+  color: var(--col-gold-bright);
+}
+
+.entry-sum-box.is-ok {
+  background: var(--col-green-bg);
+  border-color: #22c55e;
+  color: var(--col-green-text);
+}
+
+.entry-sum-box.is-ok .entry-sum-box__label {
+  color: #bbf7d0;
+}
+
+.entry-sum-box.is-bad {
+  background: var(--col-red-bg);
+  border-color: #ef4444;
+  color: var(--col-red-text);
+}
+
+.entry-sum-box.is-bad .entry-sum-box__label {
+  color: #fecaca;
+}
+
+.entry-sum-box__val {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.sum-pill.is-warn {
-  background: var(--col-gold);
-  color: #0b1220;
-}
-
-.sum-pill.is-ok {
-  background: #14532d;
-  color: #bbf7d0;
-  border: 1px solid #22c55e;
-}
-
-.sum-pill.is-bad {
-  background: #7f1d1d;
-  color: #fecaca;
-  border: 1px solid #ef4444;
+.entry-sum-box__label {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .mode-switch-pill {
@@ -1086,15 +1120,16 @@ input:focus-visible,
 }
 
 .entry-body {
-  padding: 12px 12px 16px;
+  padding: 14px 12px 18px;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 14px;
 }
 
 .entry-players-grid {
   display: grid;
   gap: 6px;
+  margin-bottom: 12px;
 }
 
 .entry-players-grid.cols-3 {
