@@ -1729,6 +1729,10 @@ input:focus-visible,
   border: 1px solid var(--border-soft);
 }
 
+.wolke-row.is-active {
+  border-color: var(--col-gold-border);
+}
+
 .wolke-row__info {
   display: flex;
   flex-direction: column;
@@ -1802,6 +1806,12 @@ input:focus-visible,
   color: var(--col-gold-light);
 }
 
+.wolke-step-btn.is-active {
+  background: var(--col-gold);
+  border-color: var(--col-gold-light);
+  color: #0b1220;
+}
+
 .wolke-step-btn:active:not(:disabled) {
   transform: scale(0.93);
 }
@@ -1816,23 +1826,4 @@ input:focus-visible,
   flex-direction: column;
   gap: 8px;
   margin-top: 2px;
-}
-
-.wolke-sum-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: var(--bg-app);
-  border: 1px solid var(--border-soft);
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.wolke-sum-bar strong {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  color: var(--col-gold-bright);
-  font-variant-numeric: tabular-nums;
 }

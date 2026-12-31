@@ -277,6 +277,17 @@ export function adjustRoundBidByDelta(
   if (!target || !target.bidsEntered) {
     return state;
   }
+  const activeWolkePlayer = target.wolkeDelta.findIndex(
+    (d, p) => p < state.playerCount && d !== 0,
+  );
+  if (activeWolkePlayer !== -1 && activeWolkePlayer !== playerIdx) {
+    return state;
+  }
+  const existingDelta = target.wolkeDelta[playerIdx] ?? 0;
+  const nextWolkeDelta = existingDelta + delta;
+  if (Math.abs(nextWolkeDelta) > 1) {
+    return state;
+  }
   const currentBid = target.bid[playerIdx] ?? -1;
   if (currentBid < 0) {
     return state;
@@ -293,7 +304,7 @@ export function adjustRoundBidByDelta(
     const nextBid = [...rd.bid];
     const nextWolke = [...rd.wolkeDelta];
     nextBid[playerIdx] = nextBidVal;
-    nextWolke[playerIdx] = (nextWolke[playerIdx] ?? 0) + delta;
+    nextWolke[playerIdx] = nextWolkeDelta;
     return {
       ...rd,
       bid: nextBid,
@@ -465,15 +476,17 @@ function sanitizeNumberArray(raw: unknown, maxVal: number): number[] {
   return out;
 }
 
-function sanitizeSignedArray(raw: unknown, maxAbs: number): number[] {
+function sanitizeWolkeDeltaArray(raw: unknown, playerCount: number): number[] {
   const out = Array<number>(MAX_PLAYERS).fill(0);
   if (!Array.isArray(raw)) {
     return out;
   }
-  for (let p = 0; p < MAX_PLAYERS; p++) {
+  let assigned = false;
+  for (let p = 0; p < playerCount && p < MAX_PLAYERS; p++) {
     const val = raw[p];
-    if (typeof val === 'number' && Number.isInteger(val) && val >= -maxAbs && val <= maxAbs) {
+    if (!assigned && (val === -1 || val === 1)) {
       out[p] = val;
+      assigned = true;
     }
   }
   return out;
@@ -525,7 +538,7 @@ export function sanitizeGameState(raw: unknown): WizardGameState {
     return {
       bid: sanitizeNumberArray(rd.bid, maxVal),
       tricks: sanitizeNumberArray(rd.tricks, maxVal),
-      wolkeDelta: sanitizeSignedArray(rd.wolkeDelta, maxVal),
+      wolkeDelta: sanitizeWolkeDeltaArray(rd.wolkeDelta, playerCount),
       bombPlayed: Boolean(rd.bombPlayed),
       bidsEntered: Boolean(rd.bidsEntered),
       completed: Boolean(rd.completed),

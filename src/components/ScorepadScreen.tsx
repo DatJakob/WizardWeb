@@ -293,7 +293,7 @@ export function ScorepadScreen({
               onClick={onOpenWolkeAdjust}
             >
               <Cloud size={17} />
-              <span>9 ¾ (±1)</span>
+              <span>9 ¾</span>
             </button>
             <button
               type="button"

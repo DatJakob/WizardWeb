@@ -182,7 +182,6 @@ export function EntrySheet({
           <h1 className="entry-topbar-title">
             {isBids ? 'ANSAGEN' : 'STICHE'}
           </h1>
-          <span className="entry-topbar-round">Runde {round1Based}</span>
         </div>
         <div className="topbar-right">
           {canSwitchMode && (
@@ -195,6 +194,7 @@ export function EntrySheet({
               {isBids ? '→ Stiche' : '→ Ansagen'}
             </button>
           )}
+          <span className="entry-topbar-round">Runde {round1Based}</span>
         </div>
       </header>
 
@@ -315,7 +315,7 @@ export function EntrySheet({
                 onClick={onOpenWolkeAdjust}
               >
                 <Cloud size={16} />
-                <span>9 ¾ (±1)</span>
+                <span>9 ¾</span>
               </button>
               <button
                 type="button"
@@ -327,7 +327,7 @@ export function EntrySheet({
               >
                 <span className="bomb-toggle__left">
                   <Flame size={16} />
-                  <span className="bomb-toggle__title">Bombe (−1)</span>
+                  <span className="bomb-toggle__title">Bombe</span>
                 </span>
                 <span className={`toggle-pill${bombPlayed ? ' is-on' : ''}`}>
                   {bombPlayed ? 'AN' : 'AUS'}

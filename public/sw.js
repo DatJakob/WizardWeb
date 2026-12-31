@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wizard-web-v5';
+const CACHE_NAME = 'wizard-web-v6';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',

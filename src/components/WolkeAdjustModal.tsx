@@ -15,10 +15,10 @@ export function WolkeAdjustModal({
   onClose,
 }: WolkeAdjustModalProps) {
   const rd = state.rounds[round1Based - 1];
-  const bidSum = Array.from({ length: state.playerCount }, (_, p) => {
-    const val = rd?.bid[p] ?? -1;
-    return val >= 0 ? val : 0;
-  }).reduce((acc, v) => acc + v, 0);
+  const activeWolkePlayer = Array.from(
+    { length: state.playerCount },
+    (_, idx) => rd?.wolkeDelta[idx] ?? 0,
+  ).findIndex((d) => d !== 0);
 
   return (
     <div
@@ -37,7 +37,7 @@ export function WolkeAdjustModal({
         <div className="modal-header">
           <h2 id="wolke-modal-title" className="modal-title wolke-modal-title">
             <Cloud size={17} />
-            WOLKE (9 ¾) · R{round1Based}
+            WOLKE (9 ¾)
           </h2>
           <button
             type="button"
@@ -56,9 +56,14 @@ export function WolkeAdjustModal({
               const bidVal = rd?.bid[p] ?? 0;
               const delta = rd?.wolkeDelta[p] ?? 0;
               const originalBid = bidVal - delta;
+              const isMinusActive = delta === -1;
+              const isPlusActive = delta === 1;
+              const minusDisabled = !isMinusActive && (activeWolkePlayer !== -1 || bidVal <= 0);
+              const plusDisabled =
+                !isPlusActive && (activeWolkePlayer !== -1 || bidVal >= round1Based);
 
               return (
-                <div className="wolke-row" key={p}>
+                <div className={`wolke-row${delta !== 0 ? ' is-active' : ''}`} key={p}>
                   <div className="wolke-row__info">
                     <span className="wolke-row__name">{state.playerNames[p]}</span>
                     <div className="wolke-row__meta">
@@ -77,10 +82,15 @@ export function WolkeAdjustModal({
                     <button
                       type="button"
                       id={`btn-wolke-minus-${p}`}
-                      className="wolke-step-btn"
-                      disabled={bidVal <= 0}
-                      aria-label={`Ansage von ${state.playerNames[p]} um 1 verringern`}
-                      onClick={() => onAdjustBid(p, -1)}
+                      className={`wolke-step-btn${isMinusActive ? ' is-active' : ''}`}
+                      disabled={minusDisabled}
+                      aria-pressed={isMinusActive}
+                      aria-label={
+                        isMinusActive
+                          ? `Wolke −1 für ${state.playerNames[p]} rückgängig machen`
+                          : `Ansage von ${state.playerNames[p]} um 1 verringern`
+                      }
+                      onClick={() => onAdjustBid(p, isMinusActive ? 1 : -1)}
                     >
                       <Minus size={16} />
                       <span>1</span>
@@ -88,10 +98,15 @@ export function WolkeAdjustModal({
                     <button
                       type="button"
                       id={`btn-wolke-plus-${p}`}
-                      className="wolke-step-btn wolke-step-btn--plus"
-                      disabled={bidVal >= round1Based}
-                      aria-label={`Ansage von ${state.playerNames[p]} um 1 erhöhen`}
-                      onClick={() => onAdjustBid(p, 1)}
+                      className={`wolke-step-btn wolke-step-btn--plus${isPlusActive ? ' is-active' : ''}`}
+                      disabled={plusDisabled}
+                      aria-pressed={isPlusActive}
+                      aria-label={
+                        isPlusActive
+                          ? `Wolke +1 für ${state.playerNames[p]} rückgängig machen`
+                          : `Ansage von ${state.playerNames[p]} um 1 erhöhen`
+                      }
+                      onClick={() => onAdjustBid(p, isPlusActive ? -1 : 1)}
                     >
                       <Plus size={16} />
                       <span>1</span>
@@ -103,12 +118,6 @@ export function WolkeAdjustModal({
           </div>
 
           <div className="wolke-footer">
-            <div className="wolke-sum-bar" id="wolke-sum-bar">
-              <span>Ansagen-Summe</span>
-              <strong>
-                {bidSum} / {round1Based}
-              </strong>
-            </div>
             <button
               type="button"
               id="btn-wolke-done"
